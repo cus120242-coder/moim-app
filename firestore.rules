@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /meets/{meetId} {
+      allow read: if true;
+      allow create: if request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 30
+        && request.resource.data.dates is list
+        && request.resource.data.dates.size() > 0
+        && request.resource.data.dates.size() <= 31;
+
+      match /votes/{voteId} {
+        allow read: if true;
+        allow create, update: if request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 12
+          && request.resource.data.picks is map;
+      }
+    }
+  }
+}
