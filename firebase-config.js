@@ -1,9 +1,9 @@
-// 누나가 Firebase에서 복사한 설정 글자를 여기에 넣어요.
+// '언제 모여?' 앱의 Firebase 설정 (비밀번호가 아니라 공개돼도 괜찮은 값이에요)
 export const firebaseConfig = {
-  apiKey: "여기에",
-  authDomain: "여기에",
-  projectId: "여기에",
-  storageBucket: "여기에",
-  messagingSenderId: "여기에",
-  appId: "여기에"
+  apiKey: "AIzaSyDHIg4tGQKAHKrWnLLfGQNhA7AfXCa4T-0",
+  authDomain: "moim-app-c1f42.firebaseapp.com",
+  projectId: "moim-app-c1f42",
+  storageBucket: "moim-app-c1f42.firebasestorage.app",
+  messagingSenderId: "769306548631",
+  appId: "1:769306548631:web:b8f7ba22e1fbceb3ec4cd2"
 };
