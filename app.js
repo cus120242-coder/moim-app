@@ -105,17 +105,18 @@ function renderVote() {
   else note.hidden = true;
   $('#name').value = me.name;
   $('#name').disabled = !!M.closed;
-  $('#rows').innerHTML = M.dates.map(k =>
-    '<div class="row"><div class="date"><b>' + nice(k) + '</b><small>' + day(k) + '</small></div><div class="opts">' +
-    [['o', '○', '돼요'], ['m', '△', '애매해요'], ['x', '×', '안 돼요']].map(([v, s, t]) =>
-      '<button class="o' + (me.picks[k] === v ? ' on' : '') + '" data-k="' + k + '" data-v="' + v + '"' + (M.closed ? ' disabled' : '') + ' aria-label="' + nice(k) + ' ' + t + '" aria-pressed="' + (me.picks[k] === v) + '">' + s + '</button>').join('') +
-    '</div></div>').join('');
+  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('#rows').innerHTML = M.dates.map(k => {
+    const on = me.picks[k] === 'o';
+    return '<button class="pk' + (on ? ' on' : '') + '" data-k="' + k + '"' + (M.closed ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + full(k) + (on ? ' 돼요' : ' 안 돼요') + '">' +
+      '<span class="date"><b>' + nice(k) + '</b><small>' + day(k) + (on ? ' · 돼요' : '') + '</small></span><span class="ck">' + chk + '</span></button>';
+  }).join('');
 }
 
 function ranked() {
   return M.dates.map(k => {
-    const o = votes.filter(v => v.picks?.[k] === 'o'), m = votes.filter(v => v.picks?.[k] === 'm'), x = votes.filter(v => v.picks?.[k] !== 'o' && v.picks?.[k] !== 'm');
-    return { k, o, m, x, score: o.length * 2 + m.length };
+    const o = votes.filter(v => v.picks?.[k] === 'o'), x = votes.filter(v => v.picks?.[k] !== 'o');
+    return { k, o, x, score: o.length };
   }).sort((a, b) => b.score - a.score || a.k.localeCompare(b.k));
 }
 
@@ -127,12 +128,12 @@ function renderRes() {
   $('#best').innerHTML = star + (fx ?
     '<small>' + esc(M.title) + ' · 날짜 확정!</small><h2>' + full(fx.k) + '</h2><p>' + (N ? N + '명 중 ' + fx.o.length + '명 돼요' : '모임장이 정했어요') + '</p>' :
     N && b ?
-    '<small>' + esc(M.title) + ' · 가장 좋은 날' + (M.closed ? ' · 마감' : '') + '</small><h2>' + full(b.k) + '</h2><p>' + N + '명 중 ' + b.o.length + '명 돼요' + (b.m.length ? ' · ' + b.m.length + '명 애매' : '') + '</p>' :
+    '<small>' + esc(M.title) + ' · 가장 좋은 날' + (M.closed ? ' · 마감' : '') + '</small><h2>' + full(b.k) + '</h2><p>' + N + '명 중 ' + b.o.length + '명 돼요</p>' :
     '<small>' + esc(M.title) + '</small><h2>아직 몰라요</h2><p>첫 번째로 날짜를 골라 주세요</p>');
   $('#rank').innerHTML = (N || host) ? list.map(r =>
-    '<div class="rk' + (M.fixed === r.k ? ' done' : '') + '"><div class="rkh"><b>' + full(r.k) + (M.fixed === r.k ? '<span class="badge">확정</span>' : '') + '</b><span>○ ' + r.o.length + ' · △ ' + r.m.length + '</span></div>' +
-    (N ? '<div class="bar"><i style="width:' + (r.o.length / N * 100) + '%;background:var(--mi)"></i><i style="width:' + (r.m.length / N * 100) + '%;background:var(--ye)"></i></div>' +
-    '<div class="who">' + [...r.o.map(v => ['o', v]), ...r.m.map(v => ['m', v]), ...r.x.map(v => ['x', v])].map(([c, v]) => '<span class="w-' + c + '">' + esc(v.name) + '</span>').join('') + '</div>' : '') +
+    '<div class="rk' + (M.fixed === r.k ? ' done' : '') + '"><div class="rkh"><b>' + full(r.k) + (M.fixed === r.k ? '<span class="badge">확정</span>' : '') + '</b><span>' + r.o.length + '명 돼요</span></div>' +
+    (N ? '<div class="bar"><i style="width:' + (r.o.length / N * 100) + '%;background:var(--mi)"></i></div>' +
+    '<div class="who">' + [...r.o.map(v => ['o', v]), ...r.x.map(v => ['x', v])].map(([c, v]) => '<span class="w-' + c + '">' + esc(v.name) + '</span>').join('') + '</div>' : '') +
     (host ? '<button class="fix" data-fix="' + r.k + '">' + (M.fixed === r.k ? '확정 풀기' : '이날로 확정') + '</button>' : '') +
     '</div>').join('')
     : '<p class="empty">아직 아무도 고르지 않았어요</p>';
@@ -150,7 +151,7 @@ function renderGo() {
   else if (tab === 'share') { g.textContent = '나도 날짜 고르러 가기'; g.disabled = false; }
   else if (tab === 'vote') {
     if (M.closed) { g.textContent = '결과 보기'; g.disabled = false; }
-    else { g.textContent = busy ? '저장하는 중…' : '다 골랐어요'; g.disabled = busy || !(me.name.trim() && M.dates.every(k => me.picks[k])); }
+    else { g.textContent = busy ? '저장하는 중…' : '다 골랐어요'; g.disabled = busy || !me.name.trim(); }
   }
   else { g.textContent = '단톡방에 결과 알리기'; g.disabled = !votes.length && !M.fixed; }
 }
@@ -184,7 +185,7 @@ async function openMeet(id, then) {
     closeMeet();
     M = { id, ...s.data() };
     const mine = LS.get('moim-vote-' + id, null);
-    me = { name: mine?.name || LS.get('moim-name', ''), picks: { ...(mine?.picks || {}) } };
+    me = { name: mine?.name || LS.get('moim-name', ''), picks: Object.fromEntries(Object.entries(mine?.picks || {}).filter(([, v]) => v === 'o')) };
     unsubV = onSnapshot(collection(fb, 'meets', id, 'votes'), snap => {
       votes = snap.docs.map(d => d.data()).filter(v => v && v.name);
       if (tab === 'res') renderRes(); renderGo();
@@ -261,7 +262,11 @@ $('#mineList').addEventListener('click', async e => {
   const b = e.target.closest('.open'); if (b) openMeet(b.dataset.id, 'res');
 });
 $('#name').addEventListener('input', e => { me.name = e.target.value; renderGo(); });
-$('#rows').addEventListener('click', e => { const b = e.target.closest('.o'); if (!b || M.closed) return; me.picks[b.dataset.k] = b.dataset.v; renderVote(); renderGo(); });
+$('#rows').addEventListener('click', e => {
+  const b = e.target.closest('.pk'); if (!b || M.closed) return; const k = b.dataset.k;
+  if (me.picks[k] === 'o') delete me.picks[k]; else me.picks[k] = 'o';
+  renderVote(); renderGo();
+});
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.t));
 $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(linkOf(M.id)); toast('링크를 복사했어요'); } catch (e) { toast('링크를 길게 눌러 복사해 주세요'); } };
 $('#kakao').onclick = () => share('[' + M.title + '] 되는 날짜를 골라 주세요!', linkOf(M.id));

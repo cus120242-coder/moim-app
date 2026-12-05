@@ -133,14 +133,21 @@ button{cursor:pointer;border:0;background:none}
 .o.on[data-v=m]{background:var(--ye);color:#5a4300;box-shadow:0 3px 0 #d9a514}
 .o.on[data-v=x]{background:var(--no);box-shadow:0 3px 0 #9b8d89}
 .legend{display:flex;gap:14px;font-size:14px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pk{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-top:1px solid var(--line);text-align:left}
+.pk:first-child{border-top:0}
+.pk .date{flex:1}
+.ck{flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--line);background:var(--bg);display:grid;place-items:center;transition:transform .15s,background .15s}
+.ck svg{width:28px;height:28px;opacity:0}
+.pk.on .ck{background:var(--mi);border-color:transparent;transform:scale(1.06);box-shadow:0 3px 0 #1f8a76}
+.pk.on .ck svg{opacity:1}
+.pk:disabled{cursor:default;opacity:.7}
 </style>
 <section class="view" id="v-vote">
 <div class="notice" id="voteNote" hidden></div>
-<div class="card vhead"><h2 id="vTitle"></h2><p>되는 날에 동그라미를 눌러 주세요</p>
+<div class="card vhead"><h2 id="vTitle"></h2><p>되는 날만 콕콕 눌러 주세요</p>
 <label class="lbl" for="name">내 이름</label>
 <input class="inp" id="name" maxlength="12" placeholder="이름을 써 주세요" autocomplete="off">
-<div class="legend"><span><i style="background:var(--mi)"></i>○ 돼요</span><span><i style="background:var(--ye)"></i>△ 애매해요</span><span><i style="background:var(--no)"></i>× 안 돼요</span></div>
+<p class="hint" style="margin-top:10px">안 누른 날은 안 되는 날로 저장돼요</p>
 </div>
 <div class="card" id="rows"></div>
 </section>
