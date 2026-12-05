@@ -301,7 +301,9 @@ $('#go').onclick = async () => {
     busy = true; renderGo();
     const name = me.name.trim(), prev = LS.get('moim-vote-' + M.id, null), vid = prev?.vid || newId(10);
     try {
-      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks: { ...me.picks }, at: serverTimestamp() });
+      const u = await ready;
+      if (!u) throw new Error('noauth');
+      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks: { ...me.picks }, owner: u, at: serverTimestamp() });
       LS.set('moim-vote-' + M.id, { vid, name, picks: me.picks }); LS.set('moim-name', name);
       busy = false; toast(name + '님 날짜를 저장했어요'); go('res');
     } catch (e) { busy = false; renderGo(); toast(M.closed ? '마감돼서 저장할 수 없어요' : '저장하지 못했어요. 다시 눌러 주세요'); }

@@ -7,6 +7,15 @@ service cloud.firestore {
         && d.dates is list && d.dates.size() > 0 && d.dates.size() <= 31;
     }
 
+    function validVote(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 12
+        && d.picks is map && d.picks.size() <= 31;
+    }
+
+    function notClosed(meetId) {
+      return get(/databases/$(database)/documents/meets/$(meetId)).data.get('closed', false) != true;
+    }
+
     match /meets/{meetId} {
       allow read: if true;
       // 모임 만들기: 만든 사람의 열쇠(owner)가 꼭 붙어야 해요
@@ -23,12 +32,17 @@ service cloud.firestore {
 
       match /votes/{voteId} {
         allow read: if true;
-        // 날짜 고르기: 마감 전에만
-        allow create, update: if request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 12
-          && request.resource.data.picks is map
-          && get(/databases/$(database)/documents/meets/$(meetId)).data.get('closed', false) != true;
+        // 날짜 고르기: 마감 전에만, 내 열쇠(owner)가 붙은 내 투표만
+        allow create: if request.auth != null
+          && request.resource.data.owner == request.auth.uid
+          && validVote(request.resource.data)
+          && notClosed(meetId);
+        // 고치기: 내 투표만. 열쇠가 없는 옛 투표는 처음 고치는 사람 것이 돼요
+        allow update: if request.auth != null
+          && request.resource.data.owner == request.auth.uid
+          && resource.data.get('owner', request.auth.uid) == request.auth.uid
+          && validVote(request.resource.data)
+          && notClosed(meetId);
         // 모임을 지울 때: 만든 사람만
         allow delete: if request.auth != null
           && get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '') == request.auth.uid;
