@@ -1,21 +1,37 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function validMeet(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 30
+        && d.dates is list && d.dates.size() > 0 && d.dates.size() <= 31;
+    }
+
     match /meets/{meetId} {
       allow read: if true;
-      allow create: if request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 30
-        && request.resource.data.dates is list
-        && request.resource.data.dates.size() > 0
-        && request.resource.data.dates.size() <= 31;
+      // 모임 만들기: 만든 사람의 열쇠(owner)가 꼭 붙어야 해요
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && validMeet(request.resource.data);
+      // 고치기·마감·확정: 만든 사람만, 열쇠는 못 바꿔요
+      allow update: if request.auth != null
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == resource.data.owner
+        && validMeet(request.resource.data);
+      // 지우기: 만든 사람만
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
 
       match /votes/{voteId} {
         allow read: if true;
+        // 날짜 고르기: 마감 전에만
         allow create, update: if request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 12
-          && request.resource.data.picks is map;
+          && request.resource.data.picks is map
+          && get(/databases/$(database)/documents/meets/$(meetId)).data.get('closed', false) != true;
+        // 모임을 지울 때: 만든 사람만
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '') == request.auth.uid;
       }
     }
   }

@@ -76,6 +76,7 @@ button{cursor:pointer;border:0;background:none}
 .hint{font-size:14px;color:var(--sub);margin:12px 0 0}
 </style>
 <section class="view on" id="v-make">
+<div class="editnote" id="editNote" hidden><span>모임 고치는 중</span><button id="editCancel">그만 고치기</button></div>
 <div class="card">
 <label class="lbl" for="title">모임 이름</label>
 <input class="inp" id="title" maxlength="30" placeholder="예: 12월 동창회" autocomplete="off">
@@ -135,6 +136,7 @@ button{cursor:pointer;border:0;background:none}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 </style>
 <section class="view" id="v-vote">
+<div class="notice" id="voteNote" hidden></div>
 <div class="card vhead"><h2 id="vTitle"></h2><p>되는 날에 동그라미를 눌러 주세요</p>
 <label class="lbl" for="name">내 이름</label>
 <input class="inp" id="name" maxlength="12" placeholder="이름을 써 주세요" autocomplete="off">
@@ -167,6 +169,11 @@ button{cursor:pointer;border:0;background:none}
 <div class="best" id="best"></div>
 <div class="card" id="rank"></div>
 <div class="mini"><button id="again">내 날짜 고치기</button><button id="reset">새 모임 만들기</button></div>
+<div class="card host" id="host" hidden>
+<p class="lbl">모임장 메뉴</p>
+<p class="hint" style="margin:0 0 12px">날짜를 확정하려면 위 목록에서 <b>이날로 확정</b>을 눌러요</p>
+<div class="hbtns"><button id="hEdit">모임 고치기</button><button id="hClose"></button><button id="hDel" class="danger">모임 지우기</button></div>
+</div>
 </section>
 </main>
 
@@ -192,6 +199,26 @@ button{cursor:pointer;border:0;background:none}
 </div></div></nav>
 <div class="toast" id="toast"></div>
 
+<style>
+.editnote{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--co2);border-radius:16px;padding:10px 12px 10px 16px;margin-bottom:16px;font-weight:700}
+.editnote button{min-height:40px;padding:0 14px;border-radius:12px;background:var(--card);font-weight:700}
+.notice{background:var(--ye2);border-radius:18px;padding:14px 16px;margin-bottom:16px;font-weight:700;text-align:center}
+.host{margin-top:16px}
+.hbtns{display:grid;gap:8px}
+.hbtns button{min-height:50px;border-radius:14px;background:var(--bg);font-weight:700;font-size:16px}
+.hbtns .danger,.dlg .danger{color:#d93a3a}
+.fix{margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--co2);color:var(--ink);font-weight:700;font-size:15px}
+.rk.done{background:var(--co2);border-radius:18px;padding:14px;border-top:0;margin:4px 0}
+.badge{display:inline-block;background:var(--co);color:#fff;border-radius:99px;font-size:13px;padding:2px 10px;margin-left:6px;vertical-align:3px;font-family:"Noto Sans KR",sans-serif;font-weight:700}
+.mrow .x{flex:none;width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--sub);font-size:20px}
+.mrow .open{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:17px;font-weight:500}
+.dlg{position:fixed;inset:0;z-index:30;background:rgba(20,12,14,.45);display:grid;place-items:center;padding:24px}
+.dlg[hidden]{display:none}
+.dlgbox{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:360px}
+.dlgbox h3{font-size:24px;margin-bottom:6px}
+.dlgbox p{margin:0 0 16px;color:var(--sub)}
+</style>
+<div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
