@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>언제 모여?</title>
+<meta name="description" content="다 같이 되는 날, 한 번에 찾기. 후보 날짜를 올리고 링크를 보내면 친구들이 되는 날을 콕콕 골라요.">
+<meta property="og:title" content="언제 모여?">
+<meta property="og:description" content="다 같이 되는 날, 한 번에 찾기">
+<meta property="og:image" content="https://cus120242-coder.github.io/moim-app/icon-512.png">
 <meta name="theme-color" content="#ff6f61">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -12,8 +16,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="언제 모여?">
 <script>
-/* 달마다 바뀌는 앱 색: [주색, 그림자색] */
-(function(){var C=[["#4a9fe0","#2f78b5"],["#f0643c","#c94a26"],["#f27aa0","#cc5578"],["#5bb030","#418a20"],["#e5484d","#b8323a"],["#9b7ae0","#7657b8"],["#2b8fd6","#1d6aa6"],["#2fa86b","#20804f"],["#3f5fbf","#2c4494"],["#f2832a","#c9661a"],["#a8714a","#82532f"],["#d93a3a","#a82727"]];
+/* 달마다 바뀌는 앱 색: [주색, 그림자색] — 흰 글자가 또렷하게(4.5:1 이상) 진하게 맞춤 */
+(function(){var C=[["#217bbf","#195f94"],["#d93d11","#aa300d"],["#d0386c","#a52a54"],["#448424","#2f5c19"],["#e12d33","#b31f24"],["#855dd9","#6634d0"],["#247bb9","#1c5f8f"],["#268655","#1a5e3c"],["#3f5fbf","#2c4494"],["#bc5a0b","#8c4309"],["#9f6b46","#7c5337"],["#d93a3a","#a82727"]];
 var c=C[new Date().getMonth()],r=document.documentElement;r.style.setProperty("--co",c[0]);r.style.setProperty("--coD",c[1]);
 document.querySelector('meta[name=theme-color]').setAttribute("content",c[0]);})();
 </script>
@@ -25,11 +29,13 @@ document.querySelector('meta[name=theme-color]').setAttribute("content",c[0]);})
    PICTURE: 큼직한 달력과 스티커 같은 동그라미 버튼이 곧 화면의 주인공
    COLOUR/TYPE: 코랄 주색, 민트 보조, 노랑 포인트 / 제목 Jua, 본문 Noto Sans KR
    LAYOUT: 폰 세로 한 줄, 아래 탭바와 엄지 닿는 큰 버튼 */
-:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--coD:#d9493c;--co2:light-dark(color-mix(in srgb,var(--co) 20%,#fff),color-mix(in srgb,var(--co) 28%,#1d1719));--mi:#2fb39a;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60)}
+:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--coD:#d9493c;--co2:light-dark(color-mix(in srgb,var(--co) 20%,#fff),color-mix(in srgb,var(--co) 28%,#1d1719));--mi:#228370;--miD:#185a4e;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60);--noD:#9b8d89;--yeD:#d9a514;--yeInk:#5a4300;--onCo:#fffaf7;--sat:light-dark(#2f6fc4,#7fb0f0);--danger:light-dark(#c62f2f,#ff8a80);--kakao:#fee500;--kakaoInk:#3a1d1d;--scrim:rgba(20,12,14,.45);--fHead:Jua,"Noto Sans KR",sans-serif;--fBody:"Noto Sans KR",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.15}
+html{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--fBody);overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+h1,h2,h3,.jua{font-family:var(--fHead);font-weight:400;margin:0;line-height:1.15;text-wrap:balance}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--ye);outline-offset:2px}
@@ -38,18 +44,18 @@ button{cursor:pointer;border:0;background:none}
 </head>
 <body>
 <style>
-.app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 170px)}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 172px)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .logo{width:48px;height:48px;flex:none}
 .top h1{font-size:30px;color:var(--co)}
 .top p{margin:0;font-size:14px;color:var(--sub)}
-.sample{display:inline-block;font-size:13px;color:var(--sub);background:var(--ye2);border-radius:99px;padding:2px 10px;margin-bottom:10px}
+.sample{display:inline-block;font-size:13px;color:var(--sub);background:var(--ye2);border-radius:99px;padding:2px 8px;margin-bottom:8px}
 .view{display:none;animation:up .35s ease}
 .view.on{display:block}
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.card{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 6px 0 var(--line);margin-bottom:16px}
+.card{background:var(--card);border-radius:24px;padding:20px;box-shadow:0 6px 0 var(--line);margin-bottom:16px}
 .lbl{font-size:15px;font-weight:700;margin:0 0 8px}
-.inp{width:100%;font-size:18px;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--bg)}
+.inp{width:100%;font-size:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--bg)}
 .inp:focus{border-color:var(--co);outline:0}
 </style>
 
@@ -60,19 +66,19 @@ button{cursor:pointer;border:0;background:none}
 </header>
 
 <style>
-.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .calhd h2{font-size:24px}
 .nav{width:44px;height:44px;border-radius:14px;background:var(--bg);font-size:22px}
-.nav:disabled{opacity:.3}
+.nav:disabled{opacity:.3;cursor:default;color:var(--no)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .wk{font-size:13px;color:var(--sub);padding:4px 0}
-.wk:first-child,.d.sun{color:var(--co)}.wk:nth-child(7),.d.sat{color:#4a8fe7}
+.wk:first-child,.d.sun{color:var(--co)}.wk:nth-child(7),.d.sat{color:var(--sat)}
 .d{aspect-ratio:1;border-radius:50%;font-size:17px;font-weight:500;display:grid;place-items:center;transition:transform .15s,background .15s}
 .d:disabled{opacity:.28;cursor:default}
-.d.pick{background:var(--co);color:#fff!important;transform:scale(1.05);box-shadow:0 3px 0 var(--coD)}
+.d.pick{background:var(--co);color:var(--onCo)!important;transform:scale(1.05);box-shadow:0 3px 0 var(--coD)}
 .d.today{outline:2px dashed var(--ye)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:15px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:500}
 .hint{font-size:14px;color:var(--sub);margin:12px 0 0}
 </style>
 <section class="view on" id="v-make">
@@ -90,23 +96,23 @@ button{cursor:pointer;border:0;background:none}
 <div class="card" id="mine" hidden><p class="lbl">내 모임</p><div id="mineList"></div></div>
 </section>
 <style>
-.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 0;border-top:1px solid var(--line);text-align:left;font-size:17px;font-weight:500}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:52px;padding:8px 0;border-top:1px solid var(--line);text-align:left;font-size:17px;font-weight:500}
 .mrow:first-child{border-top:0}
 .mrow small{color:var(--sub);font-size:13px;white-space:nowrap}
-.load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;font-family:Jua,sans-serif;font-size:22px;color:var(--co);text-align:center;padding:24px}
+.load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;font-family:var(--fHead);font-size:22px;color:var(--co);text-align:center;padding:24px}
 .load[hidden]{display:none}
 </style>
 <div class="load" id="load" hidden>모임을 불러오는 중이에요…</div>
 
 <style>
-.share{text-align:center;padding:28px 18px}
-.share svg{width:120px;height:120px;margin:0 auto 10px;display:block}
-.share h2{font-size:28px;margin-bottom:6px}
-.share p{color:var(--sub);margin:0 0 18px}
-.link{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:16px;padding:8px 8px 8px 14px;text-align:left}
+.share{text-align:center;padding:28px 20px}
+.share svg{width:120px;height:120px;margin:0 auto 12px;display:block}
+.share h2{font-size:28px;margin-bottom:8px}
+.share p{color:var(--sub);margin:0 0 20px}
+.link{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;text-align:left}
 .link span{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
 .sbtn{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700}
-.kakao{margin-top:12px;width:100%;min-height:52px;border-radius:16px;background:#fee500;color:#3a1d1d;font-weight:700;font-size:17px}
+.kakao{margin-top:12px;width:100%;min-height:52px;border-radius:16px;background:var(--kakao);color:var(--kakaoInk);font-weight:700;font-size:17px}
 </style>
 <section class="view" id="v-share">
 <div class="card share">
@@ -120,27 +126,27 @@ button{cursor:pointer;border:0;background:none}
 
 <style>
 .vhead h2{font-size:26px;margin-bottom:4px}
-.vhead p{margin:0 0 14px;color:var(--sub)}
-.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.vhead p{margin:0 0 16px;color:var(--sub)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .date{flex:1}
-.date b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:22px;line-height:1.1}
+.date b{display:block;font-family:var(--fHead);font-weight:400;font-size:22px;line-height:1.1}
 .date small{color:var(--sub);font-size:14px}
-.opts{display:flex;gap:6px;flex:none}
+.opts{display:flex;gap:8px;flex:none}
 .o{width:52px;height:52px;border-radius:50%;background:var(--bg);border:2px solid var(--line);font-size:22px;font-weight:700;color:var(--no);display:grid;place-items:center;transition:transform .15s}
-.o.on{transform:scale(1.08);color:#fff;border-color:transparent}
-.o.on[data-v=o]{background:var(--mi);box-shadow:0 3px 0 #1f8a76}
-.o.on[data-v=m]{background:var(--ye);color:#5a4300;box-shadow:0 3px 0 #d9a514}
-.o.on[data-v=x]{background:var(--no);box-shadow:0 3px 0 #9b8d89}
-.legend{display:flex;gap:14px;font-size:14px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
+.o.on{transform:scale(1.08);color:var(--onCo);border-color:transparent}
+.o.on[data-v=o]{background:var(--mi);box-shadow:0 3px 0 var(--miD)}
+.o.on[data-v=m]{background:var(--ye);color:var(--yeInk);box-shadow:0 3px 0 var(--yeD)}
+.o.on[data-v=x]{background:var(--no);box-shadow:0 3px 0 var(--noD)}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--sub);margin-top:8px;flex-wrap:wrap}
 .pk{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-top:1px solid var(--line);text-align:left}
 .pk:first-child{border-top:0}
 .pk .date{flex:1}
 .ck{flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--line);background:var(--bg);display:grid;place-items:center;transition:transform .15s,background .15s}
 .ck svg{width:28px;height:28px;opacity:0}
-.pk.on .ck{background:var(--mi);border-color:transparent;transform:scale(1.06);box-shadow:0 3px 0 #1f8a76}
+.pk.on .ck{background:var(--mi);border-color:transparent;transform:scale(1.06);box-shadow:0 3px 0 var(--miD)}
 .pk.on .ck svg{opacity:1}
-.pk:disabled{cursor:default;opacity:.7}
+.pk:disabled{cursor:default;opacity:.7;color:var(--sub)}
 </style>
 <section class="view" id="v-vote">
 <div class="notice" id="voteNote" hidden></div>
@@ -153,20 +159,20 @@ button{cursor:pointer;border:0;background:none}
 </section>
 
 <style>
-.best{background:var(--co);color:#fff;border-radius:28px;padding:22px 20px;margin-bottom:16px;box-shadow:0 6px 0 var(--coD);position:relative;overflow:hidden}
+.best{background:var(--co);color:var(--onCo);border-radius:28px;padding:24px 20px;margin-bottom:16px;box-shadow:0 6px 0 var(--coD);position:relative;overflow:hidden}
 .best small{font-size:15px;opacity:.9}
-.best h2{font-size:clamp(34px,10vw,46px);margin:6px 0}
+.best h2{font-size:clamp(34px,10vw,46px);margin:8px 0}
 .best p{margin:0;font-size:16px}
 .best svg{position:absolute;right:-14px;top:-14px;width:110px;height:110px;opacity:.9}
-.rk{padding:14px 0;border-top:1px solid var(--line)}
+.rk{padding:16px 0;border-top:1px solid var(--line)}
 .rk:first-child{border-top:0;padding-top:4px}
 .rkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.rkh b{font-family:Jua,sans-serif;font-weight:400;font-size:21px}
+.rkh b{font-family:var(--fHead);font-weight:400;font-size:21px}
 .rkh span{font-size:14px;color:var(--sub);white-space:nowrap}
 .bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--bg);margin:8px 0}
 .bar i{display:block;height:100%}
-.who{display:flex;flex-wrap:wrap;gap:6px}
-.who span{font-size:13px;padding:2px 9px;border-radius:99px}
+.who{display:flex;flex-wrap:wrap;gap:8px}
+.who span{font-size:13px;padding:2px 8px;border-radius:99px}
 .w-o{background:var(--mi2)}.w-m{background:var(--ye2)}.w-x{background:var(--bg);color:var(--sub);text-decoration:line-through}
 .empty{text-align:center;color:var(--sub);padding:24px 0}
 .mini{display:flex;gap:8px;margin-top:4px}
@@ -185,12 +191,12 @@ button{cursor:pointer;border:0;background:none}
 </main>
 
 <style>
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 22%);padding:22px 18px 0}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 22%);padding:24px 20px 0}
 .dock>div{max-width:480px;margin:0 auto}
-.go{width:100%;min-height:58px;border-radius:20px;background:var(--co);color:#fff;font-family:Jua,sans-serif;font-size:22px;box-shadow:0 5px 0 var(--coD);transition:transform .1s}
+.go{width:100%;min-height:58px;border-radius:20px;background:var(--co);color:var(--onCo);font-family:var(--fHead);font-size:22px;box-shadow:0 5px 0 var(--coD);transition:transform .1s}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--coD)}
 .go:disabled{background:var(--no);box-shadow:0 5px 0 var(--line)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;background:var(--card);border-radius:22px 22px 0 0;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);box-shadow:0 -2px 0 var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;background:var(--card);border-radius:22px 22px 0 0;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);box-shadow:0 -2px 0 var(--line)}
 .tab{min-height:54px;border-radius:16px;font-size:14px;color:var(--sub);display:grid;place-items:center;gap:0;line-height:1.2}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--co);background:var(--co2);font-weight:700}
@@ -200,29 +206,29 @@ button{cursor:pointer;border:0;background:none}
 <nav class="dock"><div>
 <button class="go" id="go"></button>
 <div class="tabs" role="tablist">
-<button class="tab on" data-t="make"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M12 11v6M9 14h6"/></svg>만들기</button>
-<button class="tab" data-t="vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>고르기</button>
-<button class="tab" data-t="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>결과</button>
+<button class="tab on" data-t="make"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M12 11v6M9 14h6"/></svg>만들기</button>
+<button class="tab" data-t="vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>고르기</button>
+<button class="tab" data-t="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>결과</button>
 </div></div></nav>
 <div class="toast" id="toast"></div>
 
 <style>
-.editnote{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--co2);border-radius:16px;padding:10px 12px 10px 16px;margin-bottom:16px;font-weight:700}
-.editnote button{min-height:40px;padding:0 14px;border-radius:12px;background:var(--card);font-weight:700}
-.notice{background:var(--ye2);border-radius:18px;padding:14px 16px;margin-bottom:16px;font-weight:700;text-align:center}
+.editnote{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--co2);border-radius:16px;padding:8px 8px 8px 16px;margin-bottom:16px;font-weight:700}
+.editnote button{min-height:40px;padding:0 16px;border-radius:12px;background:var(--card);font-weight:700}
+.notice{background:var(--ye2);border-radius:18px;padding:16px;margin-bottom:16px;font-weight:700;text-align:center}
 .host{margin-top:16px}
 .hbtns{display:grid;gap:8px}
 .hbtns button{min-height:50px;border-radius:14px;background:var(--bg);font-weight:700;font-size:16px}
-.hbtns .danger,.dlg .danger{color:#d93a3a}
-.fix{margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--co2);color:var(--ink);font-weight:700;font-size:15px}
-.rk.done{background:var(--co2);border-radius:18px;padding:14px;border-top:0;margin:4px 0}
-.badge{display:inline-block;background:var(--co);color:#fff;border-radius:99px;font-size:13px;padding:2px 10px;margin-left:6px;vertical-align:3px;font-family:"Noto Sans KR",sans-serif;font-weight:700}
+.hbtns .danger,.dlg .danger{color:var(--danger)}
+.fix{margin-top:12px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--co2);color:var(--ink);font-weight:700;font-size:15px}
+.rk.done{background:var(--co2);border-radius:18px;padding:16px;border-top:0;margin:4px 0}
+.badge{display:inline-block;background:var(--co);color:var(--onCo);border-radius:99px;font-size:13px;padding:2px 8px;margin-left:8px;vertical-align:3px;font-family:var(--fBody);font-weight:700}
 .mrow .x{flex:none;width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--sub);font-size:20px}
 .mrow .open{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:17px;font-weight:500}
-.dlg{position:fixed;inset:0;z-index:30;background:rgba(20,12,14,.45);display:grid;place-items:center;padding:24px}
+.dlg{position:fixed;inset:0;z-index:30;background:var(--scrim);display:grid;place-items:center;padding:24px}
 .dlg[hidden]{display:none}
-.dlgbox{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:360px}
-.dlgbox h3{font-size:24px;margin-bottom:6px}
+.dlgbox{background:var(--card);border-radius:24px;padding:24px;width:100%;max-width:360px}
+.dlgbox h3{font-size:24px;margin-bottom:8px}
 .dlgbox p{margin:0 0 16px;color:var(--sub)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
