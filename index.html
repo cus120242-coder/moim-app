@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>언제 모여?</title>
+<meta name="theme-color" content="#ff6f61">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="언제 모여?">
+<script>
+/* 달마다 바뀌는 앱 색: [주색, 그림자색] */
+(function(){var C=[["#4a9fe0","#2f78b5"],["#f0643c","#c94a26"],["#f27aa0","#cc5578"],["#5bb030","#418a20"],["#e5484d","#b8323a"],["#9b7ae0","#7657b8"],["#2b8fd6","#1d6aa6"],["#2fa86b","#20804f"],["#3f5fbf","#2c4494"],["#f2832a","#c9661a"],["#a8714a","#82532f"],["#d93a3a","#a82727"]];
+var c=C[new Date().getMonth()],r=document.documentElement;r.style.setProperty("--co",c[0]);r.style.setProperty("--coD",c[1]);
+document.querySelector('meta[name=theme-color]').setAttribute("content",c[0]);})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +25,7 @@
    PICTURE: 큼직한 달력과 스티커 같은 동그라미 버튼이 곧 화면의 주인공
    COLOUR/TYPE: 코랄 주색, 민트 보조, 노랑 포인트 / 제목 Jua, 본문 Noto Sans KR
    LAYOUT: 폰 세로 한 줄, 아래 탭바와 엄지 닿는 큰 버튼 */
-:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--co2:light-dark(#ffe1dc,#4a2c2a);--mi:#2fb39a;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60)}
+:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--coD:#d9493c;--co2:light-dark(color-mix(in srgb,var(--co) 20%,#fff),color-mix(in srgb,var(--co) 28%,#1d1719));--mi:#2fb39a;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -56,7 +69,7 @@ button{cursor:pointer;border:0;background:none}
 .wk:first-child,.d.sun{color:var(--co)}.wk:nth-child(7),.d.sat{color:#4a8fe7}
 .d{aspect-ratio:1;border-radius:50%;font-size:17px;font-weight:500;display:grid;place-items:center;transition:transform .15s,background .15s}
 .d:disabled{opacity:.28;cursor:default}
-.d.pick{background:var(--co);color:#fff!important;transform:scale(1.05);box-shadow:0 3px 0 #d9493c}
+.d.pick{background:var(--co);color:#fff!important;transform:scale(1.05);box-shadow:0 3px 0 var(--coD)}
 .d.today{outline:2px dashed var(--ye)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:15px;font-weight:500}
@@ -131,7 +144,7 @@ button{cursor:pointer;border:0;background:none}
 </section>
 
 <style>
-.best{background:var(--co);color:#fff;border-radius:28px;padding:22px 20px;margin-bottom:16px;box-shadow:0 6px 0 #d9493c;position:relative;overflow:hidden}
+.best{background:var(--co);color:#fff;border-radius:28px;padding:22px 20px;margin-bottom:16px;box-shadow:0 6px 0 var(--coD);position:relative;overflow:hidden}
 .best small{font-size:15px;opacity:.9}
 .best h2{font-size:clamp(34px,10vw,46px);margin:6px 0}
 .best p{margin:0;font-size:16px}
@@ -160,8 +173,8 @@ button{cursor:pointer;border:0;background:none}
 <style>
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 22%);padding:22px 18px 0}
 .dock>div{max-width:480px;margin:0 auto}
-.go{width:100%;min-height:58px;border-radius:20px;background:var(--co);color:#fff;font-family:Jua,sans-serif;font-size:22px;box-shadow:0 5px 0 #d9493c;transition:transform .1s}
-.go:active{transform:translateY(3px);box-shadow:0 2px 0 #d9493c}
+.go{width:100%;min-height:58px;border-radius:20px;background:var(--co);color:#fff;font-family:Jua,sans-serif;font-size:22px;box-shadow:0 5px 0 var(--coD);transition:transform .1s}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--coD)}
 .go:disabled{background:var(--no);box-shadow:0 5px 0 var(--line)}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;background:var(--card);border-radius:22px 22px 0 0;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);box-shadow:0 -2px 0 var(--line)}
 .tab{min-height:54px;border-radius:16px;font-size:14px;color:var(--sub);display:grid;place-items:center;gap:0;line-height:1.2}
