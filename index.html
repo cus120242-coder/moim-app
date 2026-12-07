@@ -156,10 +156,10 @@ button{cursor:pointer;border:0;background:none}
 </style>
 <section class="view" id="v-vote">
 <div class="notice" id="voteNote" hidden></div>
-<div class="card vhead"><h2 id="vTitle"></h2><p>되는 날만 콕콕 눌러 주세요</p>
+<div class="card vhead"><h2 id="vTitle"></h2><p id="vSub">되는 날만 콕콕 눌러 주세요</p>
 <label class="lbl" for="name">내 이름</label>
 <input class="inp" id="name" maxlength="12" placeholder="이름을 써 주세요" autocomplete="off">
-<p class="hint" style="margin-top:10px">안 누른 날은 안 되는 날로 저장돼요</p>
+<p class="hint" id="vHint" style="margin-top:10px">안 누른 날은 안 되는 날로 저장돼요</p>
 </div>
 <div class="card" id="rows"></div>
 <div class="card" id="pcard">

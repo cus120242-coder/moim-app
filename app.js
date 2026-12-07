@@ -48,6 +48,11 @@ const mapUrl = n => 'https://map.naver.com/p/search/' + encodeURIComponent(n);
 const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const placeById = id => places.find(p => p.id === id);
 const fixedPlace = () => (M && M.fixedPlace ? placeById(M.fixedPlace) : null);
+// 잠금: 날짜 확정 → 날짜만 잠겨요. 장소 확정 → 장소만 잠겨요. 모임장 '고르기 마감' → 둘 다.
+// (예전 모임은 날짜 확정 때 closed가 같이 켜졌어요. 그런 모임도 장소는 고를 수 있게 둬요)
+const dateLock = () => !!(M && (M.closed || M.fixed));
+const placeLock = () => !!(M && (M.fixedPlace || M.pclosed || (M.closed && !M.fixed)));
+const allLock = () => dateLock() && placeLock();
 const canDelPlace = p => isHost() || (uid && p.owner === uid);
 let busy = false;
 
@@ -108,33 +113,37 @@ function renderShare() {
 
 function renderVote() {
   $('#vTitle').textContent = M.title;
+  $('#vSub').textContent = dateLock() ? (placeLock() ? '고르기가 끝났어요' : '날짜는 정해졌어요. 장소만 골라 주세요') : '되는 날만 콕콕 눌러 주세요';
+  $('#vHint').hidden = dateLock();
   const note = $('#voteNote');
   const fp = fixedPlace();
-  if (M.fixed) { note.hidden = false; note.textContent = full(M.fixed) + (fp ? ', ' + fp.name + '에서' : '로') + ' 확정됐어요!'; }
-  else if (M.closed) { note.hidden = false; note.textContent = '날짜 고르기가 마감됐어요'; }
+  if (M.fixed && fp) { note.hidden = false; note.textContent = full(M.fixed) + '요일, ' + fp.name + '에서 만나요!'; }
+  else if (M.fixed && !placeLock()) { note.hidden = false; note.textContent = '날짜는 ' + full(M.fixed) + '요일로 정했어요. 이제 장소를 골라 주세요!'; }
+  else if (M.fixed) { note.hidden = false; note.textContent = full(M.fixed) + '요일로 확정됐어요!'; }
+  else if (M.closed) { note.hidden = false; note.textContent = '고르기가 마감됐어요'; }
   else note.hidden = true;
   $('#name').value = me.name;
-  $('#name').disabled = !!M.closed;
+  $('#name').disabled = allLock();
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   $('#rows').innerHTML = M.dates.map(k => {
     const on = me.picks[k] === 'o';
-    return '<button class="pk' + (on ? ' on' : '') + '" data-k="' + k + '"' + (M.closed ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + full(k) + (on ? ' 돼요' : ' 안 돼요') + '">' +
+    return '<button class="pk' + (on ? ' on' : '') + '" data-k="' + k + '"' + (dateLock() ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + full(k) + (on ? ' 돼요' : ' 안 돼요') + '">' +
       '<span class="date"><b>' + nice(k) + '</b><small>' + day(k) + (on ? ' · 돼요' : '') + '</small></span><span class="ck">' + chk + '</span></button>';
   }).join('');
   renderPlaceRows(chk);
 }
 
 function renderPlaceRows(chk) {
-  const fp = fixedPlace(), lock = !!M.closed;
+  const fp = fixedPlace(), lock = placeLock();
   $('#pvHint').textContent = fp ? '정해진 장소: ' + fp.name : places.length ? '좋은 곳만 콕콕 눌러 주세요. 지도 버튼을 누르면 위치가 보여요' : '아직 후보 장소가 없어요. 좋은 곳을 제안해 주세요';
   $('#prows').innerHTML = places.map(p => {
     const on = me.pp[p.id] === 'o';
-    return '<div class="pr"><button class="pk pp' + (on ? ' on' : '') + '" data-p="' + esc(p.id) + '"' + (lock || fp ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + esc(p.name) + (on ? ' 좋아요' : '') + '">' +
+    return '<div class="pr"><button class="pk pp' + (on ? ' on' : '') + '" data-p="' + esc(p.id) + '"' + (lock ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + esc(p.name) + (on ? ' 좋아요' : '') + '">' +
       '<span class="date pname"><b>' + esc(p.name) + '</b><small>' + (p.by ? esc(p.by) + '님이 제안' : '모임장이 넣은 곳') + (on ? ', 좋아요' : '') + '</small></span><span class="ck">' + chk + '</span></button>' +
       '<a class="map" href="' + mapUrl(p.name) + '" target="_blank" rel="noopener" aria-label="' + esc(p.name) + ' 네이버 지도로 보기">' + pinSvg + '</a>' +
       (canDelPlace(p) && !lock ? '<button class="pdel" data-del="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 지우기">×</button>' : '') + '</div>';
   }).join('');
-  $('#sugg').hidden = lock || !!fp || places.length >= MAXP;
+  $('#sugg').hidden = lock || places.length >= MAXP;
 }
 
 function rankedPlaces() {
@@ -146,13 +155,13 @@ function rankedPlaces() {
 
 function ranked() {
   return M.dates.map(k => {
-    const o = votes.filter(v => v.picks?.[k] === 'o'), x = votes.filter(v => v.picks?.[k] !== 'o');
+    const dv = votes.filter(v => !v.nod), o = dv.filter(v => v.picks?.[k] === 'o'), x = dv.filter(v => v.picks?.[k] !== 'o');
     return { k, o, x, score: o.length };
   }).sort((a, b) => b.score - a.score || a.k.localeCompare(b.k));
 }
 
 function renderRes() {
-  const N = votes.length, list = ranked(), host = isHost();
+  const N = votes.filter(v => !v.nod).length, list = ranked(), host = isHost();
   const fx = M.fixed && M.dates.includes(M.fixed) ? list.find(r => r.k === M.fixed) : null;
   const b = fx || list[0];
   const star = '<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="40" fill="#ffc93c"/><circle cx="55" cy="55" r="26" fill="#fff" opacity=".35"/></svg>';
@@ -163,7 +172,7 @@ function renderRes() {
   $('#best').innerHTML = star + (fx ?
     '<small>' + esc(M.title) + ' · 날짜 확정!</small><h2>' + full(fx.k) + '</h2>' + placeLine + '<p>' + (N ? N + '명 중 ' + fx.o.length + '명 돼요' : '모임장이 정했어요') + placeNote + '</p>' :
     N && b ?
-    '<small>' + esc(M.title) + ' 가장 좋은 날' + (placeLine ? '과 곳' : '') + (M.closed ? ' · 마감' : '') + '</small><h2>' + full(b.k) + '</h2>' + placeLine + '<p>' + N + '명 중 ' + b.o.length + '명 돼요' + placeNote + '</p>' :
+    '<small>' + esc(M.title) + ' 가장 좋은 날' + (placeLine ? '과 곳' : '') + (M.closed ? ', 마감' : '') + '</small><h2>' + full(b.k) + '</h2>' + placeLine + '<p>' + N + '명 중 ' + b.o.length + '명 돼요' + placeNote + '</p>' :
     '<small>' + esc(M.title) + '</small><h2>아직 몰라요</h2>' + placeLine + '<p>첫 번째로 날짜를 골라 주세요</p>');
   const pc = $('#prank');
   pc.hidden = !places.length;
@@ -171,7 +180,7 @@ function renderRes() {
     const done = M.fixedPlace === r.p.id;
     return '<div class="rk' + (done ? ' done' : '') + '"><div class="rkh"><b>' + esc(r.p.name) + (done ? '<span class="badge">확정</span>' : '') +
       '</b><span>' + r.o.length + '명 좋아요</span></div>' +
-      (N ? '<div class="bar"><i style="width:' + (r.o.length / N * 100) + '%;background:var(--yeD)"></i></div>' +
+      (votes.length ? '<div class="bar"><i style="width:' + (r.o.length / votes.length * 100) + '%;background:var(--yeD)"></i></div>' +
       '<div class="who">' + r.o.map(v => '<span class="w-p">' + esc(v.name) + '</span>').join('') + '</div>' : '') +
       '<div class="pbtns"><a class="fix mapl" href="' + mapUrl(r.p.name) + '" target="_blank" rel="noopener">' + pinSvg + '지도 보기</a>' +
       (host ? '<button class="fix" data-fixp="' + esc(r.p.id) + '">' + (done ? '확정 풀기' : '이곳으로 확정') + '</button>' : '') + '</div></div>';
@@ -183,7 +192,7 @@ function renderRes() {
     (host ? '<button class="fix" data-fix="' + r.k + '">' + (M.fixed === r.k ? '확정 풀기' : '이날로 확정') + '</button>' : '') +
     '</div>').join('')
     : '<p class="empty">아직 아무도 고르지 않았어요</p>';
-  $('#again').hidden = !!M.closed;
+  $('#again').hidden = allLock();
   $('#host').hidden = !host;
   $('#hClose').textContent = M.closed ? '마감 풀기' : '고르기 마감';
 }
@@ -196,7 +205,7 @@ function renderGo() {
   }
   else if (tab === 'share') { g.textContent = '나도 날짜 고르러 가기'; g.disabled = false; }
   else if (tab === 'vote') {
-    if (M.closed) { g.textContent = '결과 보기'; g.disabled = false; }
+    if (allLock()) { g.textContent = '결과 보기'; g.disabled = false; }
     else { g.textContent = busy ? '저장하는 중…' : '다 골랐어요'; g.disabled = busy || !me.name.trim(); }
   }
   else { g.textContent = '단톡방에 결과 알리기'; g.disabled = !votes.length && !M.fixed && !M.fixedPlace; }
@@ -248,7 +257,7 @@ async function openMeet(id, then) {
       M = { id, ...snap.data() }; renderAll();
     }, () => {});
     history.replaceState(null, '', '?m=' + id);
-    go(then || (mine || M.closed || M.fixed ? 'res' : 'vote'));
+    go(then || (mine || allLock() ? 'res' : 'vote'));
   } catch (e) { toast('불러오지 못했어요. 인터넷을 확인해 주세요'); go('make'); }
   finally { clearTimeout(timer); $('#load').hidden = true; $('#load').textContent = '모임을 불러오는 중이에요…'; }
 }
@@ -266,7 +275,7 @@ async function addPlace(name, by) {
     const pid = newId(8);
     await setDoc(doc(fb, 'meets', M.id, 'places', pid), { name, by: by || '', owner: u, at: serverTimestamp() });
     return pid;
-  } catch (e) { toast(M.closed ? '마감돼서 넣을 수 없어요' : '넣지 못했어요. 인터넷을 확인해 주세요'); return false; }
+  } catch (e) { toast(placeLock() ? '마감돼서 넣을 수 없어요' : '넣지 못했어요. 인터넷을 확인해 주세요'); return false; }
 }
 
 // ── 모임장 기능 ──
@@ -285,15 +294,15 @@ $('#prank').addEventListener('click', async e => {
 $('#rank').addEventListener('click', async e => {
   const b = e.target.closest('.fix'); if (!b || !isHost()) return;
   const k = b.dataset.fix;
-  if (M.fixed === k) { await hostUpdate({ fixed: null }, '확정을 풀었어요'); return; }
-  if (await ask(full(k) + '로 확정할까요?', '친구들 화면에도 확정된 날짜가 크게 보여요. 날짜 고르기도 함께 마감돼요.', '확정하기'))
-    await hostUpdate({ fixed: k, closed: true }, full(k) + '로 확정했어요!');
+  if (M.fixed === k) { await hostUpdate({ fixed: null, closed: false, pclosed: false }, '확정을 풀었어요'); return; }
+  if (await ask(full(k) + '로 확정할까요?', '친구들 화면에도 확정된 날짜가 크게 보여요. 날짜 고르기는 마감되고, 장소는 계속 고를 수 있어요.', '확정하기'))
+    await hostUpdate({ fixed: k }, full(k) + '로 확정했어요!');
 });
 $('#hClose').onclick = async () => {
   if (!isHost()) return;
-  if (M.closed) await hostUpdate({ closed: false, fixed: null }, '다시 고를 수 있어요');
+  if (M.closed) await hostUpdate({ closed: false, pclosed: false, fixed: null }, '다시 고를 수 있어요');
   else if (await ask('고르기를 마감할까요?', '마감하면 친구들이 더 이상 날짜·장소를 고르거나 고칠 수 없어요. 나중에 다시 풀 수 있어요.', '마감하기'))
-    await hostUpdate({ closed: true }, '마감했어요');
+    await hostUpdate({ closed: true, pclosed: true }, '마감했어요');
 };
 $('#hEdit').onclick = () => {
   if (!isHost()) return;
@@ -374,7 +383,7 @@ $('#prows').addEventListener('click', async e => {
 });
 $('#name').addEventListener('input', e => { me.name = e.target.value; renderGo(); });
 $('#rows').addEventListener('click', e => {
-  const b = e.target.closest('.pk'); if (!b || M.closed) return; const k = b.dataset.k;
+  const b = e.target.closest('.pk'); if (!b || dateLock()) return; const k = b.dataset.k;
   if (me.picks[k] === 'o') delete me.picks[k]; else me.picks[k] = 'o';
   renderVote(); renderGo();
 });
@@ -420,20 +429,27 @@ $('#go').onclick = async () => {
     } catch (e) { busy = false; renderGo(); toast('저장하지 못했어요. 인터넷을 확인해 주세요'); }
   } else if (tab === 'share') go('vote');
   else if (tab === 'vote') {
-    if (M.closed) { go('res'); return; }
+    if (allLock()) { go('res'); return; }
     busy = true; renderGo();
     const name = me.name.trim(), prev = LS.get('moim-vote-' + M.id, null), vid = prev?.vid || newId(10);
     try {
       const u = await ready;
       if (!u) throw new Error('noauth');
-      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks: { ...me.picks }, pp: { ...me.pp }, owner: u, at: serverTimestamp() });
-      LS.set('moim-vote-' + M.id, { vid, name, picks: me.picks, pp: me.pp }); LS.set('moim-name', name);
+      // 날짜가 잠겼으면 날짜 고른 것은 그대로 두고 장소만 바꿔요
+      let picks = { ...me.picks }, nod = false;
+      if (dateLock()) {
+        const old = prev ? await getDoc(doc(fb, 'meets', M.id, 'votes', vid)) : null;
+        picks = old && old.exists() ? { ...(old.data().picks || {}) } : {};
+        nod = !(old && old.exists()) || !!old.data().nod;
+      }
+      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks, nod, pp: { ...me.pp }, owner: u, at: serverTimestamp() });
+      LS.set('moim-vote-' + M.id, { vid, name, picks, pp: me.pp }); LS.set('moim-name', name);
       busy = false; toast(name + '님 고른 것을 저장했어요'); go('res');
-    } catch (e) { busy = false; renderGo(); toast(M.closed ? '마감돼서 저장할 수 없어요' : '저장하지 못했어요. 다시 눌러 주세요'); }
+    } catch (e) { busy = false; renderGo(); toast(allLock() ? '마감돼서 저장할 수 없어요' : '저장하지 못했어요. 다시 눌러 주세요'); }
   } else {
     const fp = fixedPlace(), bp = rankedPlaces()[0];
     if (M.fixed && fp) { share('[' + M.title + '] 정해졌어요!\n' + full(M.fixed) + '요일, ' + fp.name + '에서 만나요!', linkOf(M.id)); return; }
-    if (M.fixed) { share('[' + M.title + '] 날짜가 정해졌어요!\n' + full(M.fixed) + '요일에 만나요!' + (bp && bp.score ? '\n장소는 아직 고르는 중: ' + bp.p.name + ' (' + bp.o.length + '명 좋아요)' : ''), linkOf(M.id)); return; }
+    if (M.fixed) { share('[' + M.title + '] 날짜가 정해졌어요!\n' + full(M.fixed) + '요일에 만나요!' + (!placeLock() ? '\n어디서 만날지 좋은 곳을 골라 주세요' + (bp && bp.score ? ' (지금은 ' + bp.p.name + ' ' + bp.o.length + '명)' : '') : ''), linkOf(M.id)); return; }
     const b = ranked()[0];
     share('[' + M.title + '] 지금까지 ' + votes.length + '명이 골랐어요.\n가장 좋은 날: ' + full(b.k) + ' (' + b.o.length + '명 돼요)' +
       (fp ? '\n장소 확정: ' + fp.name : bp && bp.score ? '\n가장 좋은 곳: ' + bp.p.name + ' (' + bp.o.length + '명 좋아요)' : ''), linkOf(M.id));

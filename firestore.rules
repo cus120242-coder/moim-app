@@ -22,8 +22,21 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '');
     }
 
-    function notClosed(meetId) {
-      return get(/databases/$(database)/documents/meets/$(meetId)).data.get('closed', false) != true;
+    function meetData(meetId) {
+      return get(/databases/$(database)/documents/meets/$(meetId)).data;
+    }
+
+    // 날짜 고르기: 마감 전, 날짜 확정 전에만
+    function canPickDates(meetId) {
+      let m = meetData(meetId);
+      return m.get('closed', false) != true && m.get('fixed', null) == null;
+    }
+
+    // 장소 고르기: 장소 확정 전, 모임장 '고르기 마감' 전에만 (날짜가 확정돼도 장소는 고를 수 있어요)
+    function canPickPlaces(meetId) {
+      let m = meetData(meetId);
+      return m.get('fixedPlace', null) == null && m.get('pclosed', false) != true
+        && (m.get('closed', false) != true || m.get('fixed', null) != null);
     }
 
     match /meets/{meetId} {
@@ -46,7 +59,7 @@ service cloud.firestore {
         allow create: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && validPlace(request.resource.data)
-          && (notClosed(meetId) || meetOwner(meetId) == request.auth.uid);
+          && (canPickPlaces(meetId) || meetOwner(meetId) == request.auth.uid);
         // 지우기: 넣은 사람 또는 모임장만
         allow delete: if request.auth != null
           && (resource.data.owner == request.auth.uid || meetOwner(meetId) == request.auth.uid);
@@ -54,17 +67,17 @@ service cloud.firestore {
 
       match /votes/{voteId} {
         allow read: if true;
-        // 날짜 고르기: 마감 전에만, 내 열쇠(owner)가 붙은 내 투표만
+        // 고르기: 날짜·장소 중 열려 있는 것만, 내 열쇠(owner)가 붙은 내 투표만
         allow create: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && validVote(request.resource.data)
-          && notClosed(meetId);
+          && (canPickDates(meetId) || (canPickPlaces(meetId) && request.resource.data.picks.size() == 0));
         // 고치기: 내 투표만. 열쇠가 없는 옛 투표는 처음 고치는 사람 것이 돼요
         allow update: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && resource.data.get('owner', request.auth.uid) == request.auth.uid
           && validVote(request.resource.data)
-          && notClosed(meetId);
+          && (canPickDates(meetId) || (canPickPlaces(meetId) && request.resource.data.picks == resource.data.picks));
         // 모임을 지울 때: 만든 사람만
         allow delete: if request.auth != null
           && get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '') == request.auth.uid;
