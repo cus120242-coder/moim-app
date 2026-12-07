@@ -29,7 +29,7 @@ document.querySelector('meta[name=theme-color]').setAttribute("content",c[0]);})
    PICTURE: 큼직한 달력과 스티커 같은 동그라미 버튼이 곧 화면의 주인공
    COLOUR/TYPE: 코랄 주색, 민트 보조, 노랑 포인트 / 제목 Jua, 본문 Noto Sans KR
    LAYOUT: 폰 세로 한 줄, 아래 탭바와 엄지 닿는 큰 버튼 */
-:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--coD:#d9493c;--co2:light-dark(color-mix(in srgb,var(--co) 20%,#fff),color-mix(in srgb,var(--co) 28%,#1d1719));--mi:#228370;--miD:#185a4e;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60);--noD:#9b8d89;--yeD:#d9a514;--yeInk:#5a4300;--onCo:#fffaf7;--sat:light-dark(#2f6fc4,#7fb0f0);--danger:light-dark(#c62f2f,#ff8a80);--kakao:#fee500;--kakaoInk:#3a1d1d;--scrim:rgba(20,12,14,.45);--fHead:Jua,"Noto Sans KR",sans-serif;--fBody:"Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:light dark;--bg:light-dark(#fff5ef,#1d1719);--card:light-dark(#ffffff,#2a2225);--ink:light-dark(#2b2224,#f7ece8);--sub:light-dark(#8a7a76,#b9a8a3);--line:light-dark(#f3e2da,#3a2f33);--co:#ff6f61;--coD:#d9493c;--co2:light-dark(color-mix(in srgb,var(--co) 20%,#fff),color-mix(in srgb,var(--co) 28%,#1d1719));--mi:#228370;--miD:#185a4e;--mi2:light-dark(#d9f4ee,#1f3a35);--ye:#ffc93c;--ye2:light-dark(#fff1c7,#3d3420);--no:light-dark(#c9bcb8,#6b5d60);--noD:#9b8d89;--yeD:#d9a514;--yeS:#a87e08;--yeInk:#5a4300;--onCo:#fffaf7;--sat:light-dark(#2f6fc4,#7fb0f0);--danger:light-dark(#c62f2f,#ff8a80);--kakao:#fee500;--kakaoInk:#3a1d1d;--scrim:rgba(20,12,14,.45);--fHead:Jua,"Noto Sans KR",sans-serif;--fBody:"Noto Sans KR",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{overflow-x:clip}
@@ -92,6 +92,12 @@ button{cursor:pointer;border:0;background:none}
 <div class="cal" id="cal"></div>
 <div class="chips" id="chips"></div>
 <p class="hint" id="hint">후보 날짜를 콕콕 눌러 주세요</p>
+</div>
+<div class="card">
+<p class="lbl">어디서 모여? <small class="opt">안 적어도 돼요</small></p>
+<div class="padd"><input class="inp" id="placeIn" maxlength="30" placeholder="예: 송도 센트럴파크" autocomplete="off" aria-label="후보 장소 이름"><button class="sbtn" id="placeAdd">넣기</button></div>
+<div class="plist" id="placeDraft"></div>
+<p class="hint" id="placeHint">친구들도 나중에 장소를 더 넣을 수 있어요</p>
 </div>
 <div class="card" id="mine" hidden><p class="lbl">내 모임</p><div id="mineList"></div></div>
 </section>
@@ -156,6 +162,12 @@ button{cursor:pointer;border:0;background:none}
 <p class="hint" style="margin-top:10px">안 누른 날은 안 되는 날로 저장돼요</p>
 </div>
 <div class="card" id="rows"></div>
+<div class="card" id="pcard">
+<h2 class="ph">어디서 모여?</h2>
+<p class="hint" id="pvHint" style="margin:4px 0 8px">좋은 곳만 콕콕 눌러 주세요</p>
+<div id="prows"></div>
+<div class="padd" id="sugg" style="margin-top:12px"><input class="inp" id="suggIn" maxlength="30" placeholder="다른 곳 제안하기" autocomplete="off" aria-label="제안할 장소 이름"><button class="sbtn" id="suggAdd">제안</button></div>
+</div>
 </section>
 
 <style>
@@ -181,10 +193,11 @@ button{cursor:pointer;border:0;background:none}
 <section class="view" id="v-res">
 <div class="best" id="best"></div>
 <div class="card" id="rank"></div>
+<div class="card" id="prank" hidden></div>
 <div class="mini"><button id="again">내 날짜 고치기</button><button id="reset">새 모임 만들기</button></div>
 <div class="card host" id="host" hidden>
 <p class="lbl">모임장 메뉴</p>
-<p class="hint" style="margin:0 0 12px">날짜를 확정하려면 위 목록에서 <b>이날로 확정</b>을 눌러요</p>
+<p class="hint" style="margin:0 0 12px">위 목록에서 <b>이날로 확정</b>, <b>이곳으로 확정</b>을 눌러요</p>
 <div class="hbtns"><button id="hEdit">모임 고치기</button><button id="hClose"></button><button id="hDel" class="danger">모임 지우기</button></div>
 </div>
 </section>
@@ -200,7 +213,7 @@ button{cursor:pointer;border:0;background:none}
 .tab{min-height:54px;border-radius:16px;font-size:14px;color:var(--sub);display:grid;place-items:center;gap:0;line-height:1.2}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--co);background:var(--co2);font-weight:700}
-.toast{position:fixed;left:50%;bottom:190px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:9;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:190px;transform:translate(-50%,20px);max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <nav class="dock"><div>
@@ -230,6 +243,35 @@ button{cursor:pointer;border:0;background:none}
 .dlgbox{background:var(--card);border-radius:24px;padding:24px;width:100%;max-width:360px}
 .dlgbox h3{font-size:24px;margin-bottom:8px}
 .dlgbox p{margin:0 0 16px;color:var(--sub)}
+.opt{font-weight:400;font-size:13px;color:var(--sub);margin-left:4px}
+.padd{display:flex;gap:8px}
+.padd .inp{flex:1}
+.padd .sbtn{min-height:52px;border-radius:16px}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.plist:empty{display:none}
+.pchip{display:inline-flex;align-items:center;gap:4px;background:var(--ye2);border-radius:99px;padding:4px 4px 4px 16px;font-size:15px;font-weight:500}
+.pchip button{width:36px;height:36px;border-radius:50%;color:var(--sub);font-size:18px}
+.ph{font-size:24px}
+.pr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.pr:first-child{border-top:0}
+.pr .pk{flex:1;border-top:0;min-width:0}
+.pr .pk.on .ck{background:var(--yeD);box-shadow:0 3px 0 var(--yeS)}
+.pname b{font-size:20px}
+.map{flex:none;width:48px;height:48px;border-radius:14px;background:var(--bg);display:grid;place-items:center;color:var(--co)}
+.map svg{width:24px;height:24px}
+.pr .pk:disabled{opacity:1;color:var(--ink);cursor:default}
+.pr .pk:disabled:not(.on) .ck{background:var(--line);border-color:var(--line)}
+.pr .pk:disabled:not(.on) b{color:var(--sub)}
+.pdel{flex:none;width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--sub);font-size:20px}
+.best .bplace{display:flex;align-items:center;gap:8px;font-family:var(--fHead);font-size:clamp(24px,7vw,30px);margin:-2px 0 8px;line-height:1.2}
+.best .bplace svg{position:static;width:26px;height:26px;flex:none;opacity:1}
+.pbtns{display:flex;flex-wrap:wrap;gap:8px}
+.mapl{display:inline-flex;align-items:center;gap:4px;text-decoration:none;background:var(--bg);color:var(--co)}
+.mapl svg{width:18px;height:18px}
+.ptitle{font-size:22px;margin-bottom:8px}
+.w-p{background:var(--ye2)}
+.rkh .badge{color:var(--onCo);white-space:nowrap}
+.rk.done .fix{background:var(--card)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
 <script type="module" src="app.js"></script>

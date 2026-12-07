@@ -9,7 +9,17 @@ service cloud.firestore {
 
     function validVote(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 12
-        && d.picks is map && d.picks.size() <= 31;
+        && d.picks is map && d.picks.size() <= 31
+        && (!('pp' in d) || (d.pp is map && d.pp.size() <= 20));
+    }
+
+    function validPlace(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 30
+        && d.by is string && d.by.size() <= 12;
+    }
+
+    function meetOwner(meetId) {
+      return get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '');
     }
 
     function notClosed(meetId) {
@@ -29,6 +39,18 @@ service cloud.firestore {
         && validMeet(request.resource.data);
       // 지우기: 만든 사람만
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+
+      // 후보 장소: 모임장·친구 누구나 마감 전에 넣을 수 있어요 (내 열쇠가 붙어요)
+      match /places/{placeId} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && request.resource.data.owner == request.auth.uid
+          && validPlace(request.resource.data)
+          && (notClosed(meetId) || meetOwner(meetId) == request.auth.uid);
+        // 지우기: 넣은 사람 또는 모임장만
+        allow delete: if request.auth != null
+          && (resource.data.owner == request.auth.uid || meetOwner(meetId) == request.auth.uid);
+      }
 
       match /votes/{voteId} {
         allow read: if true;

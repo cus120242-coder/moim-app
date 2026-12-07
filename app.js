@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -39,9 +39,16 @@ function rememberMine(id, title) { const l = mineList().filter(m => m.id !== id)
 function forgetMine(id) { LS.set('moim-mine', mineList().filter(m => m.id !== id)); }
 
 let tab = 'make', view = new Date(today.getFullYear(), today.getMonth(), 1);
-let draft = { title: '', dates: [] }, editing = false;
-let M = null, votes = [], unsubV = null, unsubM = null;
-let me = { name: LS.get('moim-name', ''), picks: {} };
+let draft = { title: '', dates: [], places: [] }, editing = false;
+let M = null, votes = [], places = [], unsubV = null, unsubM = null, unsubP = null;
+let me = { name: LS.get('moim-name', ''), picks: {}, pp: {} };
+const MAXP = 20;
+const blankDraft = () => ({ title: '', dates: [], places: [] });
+const mapUrl = n => 'https://map.naver.com/p/search/' + encodeURIComponent(n);
+const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const placeById = id => places.find(p => p.id === id);
+const fixedPlace = () => (M && M.fixedPlace ? placeById(M.fixedPlace) : null);
+const canDelPlace = p => isHost() || (uid && p.owner === uid);
 let busy = false;
 
 const linkOf = id => location.origin + location.pathname + '?m=' + id;
@@ -87,20 +94,23 @@ function renderCal() {
   $('#cal').innerHTML = h;
   const ds = [...draft.dates].sort();
   $('#chips').innerHTML = ds.map(k => '<span class="chip">' + full(k) + '</span>').join('');
+  $('#placeDraft').innerHTML = draft.places.map((p, i) => '<span class="pchip">' + esc(p.name) + '<button data-i="' + i + '" aria-label="' + esc(p.name) + ' 빼기">×</button></span>').join('');
+  $('#placeHint').textContent = draft.places.length ? '후보 장소 ' + draft.places.length + '곳. 친구들도 더 넣을 수 있어요' : '친구들도 나중에 장소를 더 넣을 수 있어요';
   $('#hint').textContent = ds.length ? '후보 ' + ds.length + '개 골랐어요 · 다시 누르면 빠져요' : '후보 날짜를 콕콕 눌러 주세요';
   renderMine();
 }
 
 function renderShare() {
   $('#shTitle').textContent = M.title + ' 준비 완료!';
-  $('#shSub').textContent = '후보 날짜 ' + M.dates.length + '개 · 링크를 단톡방에 보내 주세요';
+  $('#shSub').textContent = '후보 날짜 ' + M.dates.length + '개' + (places.length ? ' · 장소 ' + places.length + '곳' : '') + ' · 링크를 단톡방에 보내 주세요';
   $('#shLink').textContent = linkOf(M.id);
 }
 
 function renderVote() {
   $('#vTitle').textContent = M.title;
   const note = $('#voteNote');
-  if (M.fixed) { note.hidden = false; note.textContent = full(M.fixed) + '로 확정됐어요!'; }
+  const fp = fixedPlace();
+  if (M.fixed) { note.hidden = false; note.textContent = full(M.fixed) + (fp ? ', ' + fp.name + '에서' : '로') + ' 확정됐어요!'; }
   else if (M.closed) { note.hidden = false; note.textContent = '날짜 고르기가 마감됐어요'; }
   else note.hidden = true;
   $('#name').value = me.name;
@@ -111,6 +121,27 @@ function renderVote() {
     return '<button class="pk' + (on ? ' on' : '') + '" data-k="' + k + '"' + (M.closed ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + full(k) + (on ? ' 돼요' : ' 안 돼요') + '">' +
       '<span class="date"><b>' + nice(k) + '</b><small>' + day(k) + (on ? ' · 돼요' : '') + '</small></span><span class="ck">' + chk + '</span></button>';
   }).join('');
+  renderPlaceRows(chk);
+}
+
+function renderPlaceRows(chk) {
+  const fp = fixedPlace(), lock = !!M.closed;
+  $('#pvHint').textContent = fp ? '정해진 장소: ' + fp.name : places.length ? '좋은 곳만 콕콕 눌러 주세요. 지도 버튼을 누르면 위치가 보여요' : '아직 후보 장소가 없어요. 좋은 곳을 제안해 주세요';
+  $('#prows').innerHTML = places.map(p => {
+    const on = me.pp[p.id] === 'o';
+    return '<div class="pr"><button class="pk pp' + (on ? ' on' : '') + '" data-p="' + esc(p.id) + '"' + (lock || fp ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + esc(p.name) + (on ? ' 좋아요' : '') + '">' +
+      '<span class="date pname"><b>' + esc(p.name) + '</b><small>' + (p.by ? esc(p.by) + '님이 제안' : '모임장이 넣은 곳') + (on ? ', 좋아요' : '') + '</small></span><span class="ck">' + chk + '</span></button>' +
+      '<a class="map" href="' + mapUrl(p.name) + '" target="_blank" rel="noopener" aria-label="' + esc(p.name) + ' 네이버 지도로 보기">' + pinSvg + '</a>' +
+      (canDelPlace(p) && !lock ? '<button class="pdel" data-del="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 지우기">×</button>' : '') + '</div>';
+  }).join('');
+  $('#sugg').hidden = lock || !!fp || places.length >= MAXP;
+}
+
+function rankedPlaces() {
+  return places.map(p => {
+    const o = votes.filter(v => v.pp?.[p.id] === 'o');
+    return { p, o, score: o.length };
+  }).sort((a, b) => b.score - a.score || (a.p.at || 0) - (b.p.at || 0));
 }
 
 function ranked() {
@@ -125,11 +156,26 @@ function renderRes() {
   const fx = M.fixed && M.dates.includes(M.fixed) ? list.find(r => r.k === M.fixed) : null;
   const b = fx || list[0];
   const star = '<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="40" fill="#ffc93c"/><circle cx="55" cy="55" r="26" fill="#fff" opacity=".35"/></svg>';
+  const fp = fixedPlace(), pl = rankedPlaces(), bp = fp ? null : (pl[0] && pl[0].score ? pl[0] : null);
+  const placeLine = fp ? '<div class="bplace">' + pinSvg + '<span>' + esc(fp.name) + '</span></div>' :
+    bp ? '<div class="bplace">' + pinSvg + '<span>' + esc(bp.p.name) + '</span></div>' : '';
+  const placeNote = fp ? ', 장소도 정했어요' : bp ? ', 장소는 ' + bp.o.length + '명이 좋대요' : '';
   $('#best').innerHTML = star + (fx ?
-    '<small>' + esc(M.title) + ' · 날짜 확정!</small><h2>' + full(fx.k) + '</h2><p>' + (N ? N + '명 중 ' + fx.o.length + '명 돼요' : '모임장이 정했어요') + '</p>' :
+    '<small>' + esc(M.title) + ' · 날짜 확정!</small><h2>' + full(fx.k) + '</h2>' + placeLine + '<p>' + (N ? N + '명 중 ' + fx.o.length + '명 돼요' : '모임장이 정했어요') + placeNote + '</p>' :
     N && b ?
-    '<small>' + esc(M.title) + ' · 가장 좋은 날' + (M.closed ? ' · 마감' : '') + '</small><h2>' + full(b.k) + '</h2><p>' + N + '명 중 ' + b.o.length + '명 돼요</p>' :
-    '<small>' + esc(M.title) + '</small><h2>아직 몰라요</h2><p>첫 번째로 날짜를 골라 주세요</p>');
+    '<small>' + esc(M.title) + ' 가장 좋은 날' + (placeLine ? '과 곳' : '') + (M.closed ? ' · 마감' : '') + '</small><h2>' + full(b.k) + '</h2>' + placeLine + '<p>' + N + '명 중 ' + b.o.length + '명 돼요' + placeNote + '</p>' :
+    '<small>' + esc(M.title) + '</small><h2>아직 몰라요</h2>' + placeLine + '<p>첫 번째로 날짜를 골라 주세요</p>');
+  const pc = $('#prank');
+  pc.hidden = !places.length;
+  pc.innerHTML = '<h2 class="ptitle">어디서 모여?</h2>' + pl.map(r => {
+    const done = M.fixedPlace === r.p.id;
+    return '<div class="rk' + (done ? ' done' : '') + '"><div class="rkh"><b>' + esc(r.p.name) + (done ? '<span class="badge">확정</span>' : '') +
+      '</b><span>' + r.o.length + '명 좋아요</span></div>' +
+      (N ? '<div class="bar"><i style="width:' + (r.o.length / N * 100) + '%;background:var(--yeD)"></i></div>' +
+      '<div class="who">' + r.o.map(v => '<span class="w-p">' + esc(v.name) + '</span>').join('') + '</div>' : '') +
+      '<div class="pbtns"><a class="fix mapl" href="' + mapUrl(r.p.name) + '" target="_blank" rel="noopener">' + pinSvg + '지도 보기</a>' +
+      (host ? '<button class="fix" data-fixp="' + esc(r.p.id) + '">' + (done ? '확정 풀기' : '이곳으로 확정') + '</button>' : '') + '</div></div>';
+  }).join('');
   $('#rank').innerHTML = (N || host) ? list.map(r =>
     '<div class="rk' + (M.fixed === r.k ? ' done' : '') + '"><div class="rkh"><b>' + full(r.k) + (M.fixed === r.k ? '<span class="badge">확정</span>' : '') + '</b><span>' + r.o.length + '명 돼요</span></div>' +
     (N ? '<div class="bar"><i style="width:' + (r.o.length / N * 100) + '%;background:var(--mi)"></i></div>' +
@@ -139,7 +185,7 @@ function renderRes() {
     : '<p class="empty">아직 아무도 고르지 않았어요</p>';
   $('#again').hidden = !!M.closed;
   $('#host').hidden = !host;
-  $('#hClose').textContent = M.closed ? '마감 풀기' : '날짜 고르기 마감';
+  $('#hClose').textContent = M.closed ? '마감 풀기' : '고르기 마감';
 }
 
 function renderGo() {
@@ -153,14 +199,14 @@ function renderGo() {
     if (M.closed) { g.textContent = '결과 보기'; g.disabled = false; }
     else { g.textContent = busy ? '저장하는 중…' : '다 골랐어요'; g.disabled = busy || !me.name.trim(); }
   }
-  else { g.textContent = '단톡방에 결과 알리기'; g.disabled = !votes.length && !M.fixed; }
+  else { g.textContent = '단톡방에 결과 알리기'; g.disabled = !votes.length && !M.fixed && !M.fixedPlace; }
 }
 
 function renderAll() { if (tab === 'vote') renderVote(); if (tab === 'res') renderRes(); if (tab === 'share') renderShare(); renderGo(); }
 
 function go(t) {
   if ((t === 'vote' || t === 'res' || t === 'share') && !M) { toast('먼저 모임을 만들거나 링크로 들어와 주세요'); t = 'make'; }
-  if (t !== 'make' && editing) { editing = false; draft = { title: '', dates: [] }; $('#title').value = ''; }
+  if (t !== 'make' && editing) { editing = false; draft = blankDraft(); $('#title').value = ''; }
   tab = t;
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t || (t === 'share' && b.dataset.t === 'make')));
@@ -169,8 +215,8 @@ function go(t) {
 }
 
 function closeMeet() {
-  if (unsubV) { unsubV(); unsubV = null; } if (unsubM) { unsubM(); unsubM = null; }
-  M = null; votes = []; history.replaceState(null, '', location.pathname);
+  if (unsubV) { unsubV(); unsubV = null; } if (unsubM) { unsubM(); unsubM = null; } if (unsubP) { unsubP(); unsubP = null; }
+  M = null; votes = []; places = []; history.replaceState(null, '', location.pathname);
 }
 
 async function openMeet(id, then) {
@@ -185,7 +231,13 @@ async function openMeet(id, then) {
     closeMeet();
     M = { id, ...s.data() };
     const mine = LS.get('moim-vote-' + id, null);
-    me = { name: mine?.name || LS.get('moim-name', ''), picks: Object.fromEntries(Object.entries(mine?.picks || {}).filter(([, v]) => v === 'o')) };
+    me = { name: mine?.name || LS.get('moim-name', ''), picks: Object.fromEntries(Object.entries(mine?.picks || {}).filter(([, v]) => v === 'o')), pp: { ...(mine?.pp || {}) } };
+    try { places = (await getDocs(collection(fb, 'meets', id, 'places'))).docs.map(placeOf); } catch (e) { places = []; }
+    unsubP = onSnapshot(collection(fb, 'meets', id, 'places'), snap => {
+      places = snap.docs.map(placeOf).sort((a, b) => a.at - b.at);
+      for (const k of Object.keys(me.pp)) if (!placeById(k)) delete me.pp[k];
+      renderAll();
+    }, () => {});
     unsubV = onSnapshot(collection(fb, 'meets', id, 'votes'), snap => {
       votes = snap.docs.map(d => d.data()).filter(v => v && v.name);
       if (tab === 'res') renderRes(); renderGo();
@@ -201,12 +253,35 @@ async function openMeet(id, then) {
   finally { clearTimeout(timer); $('#load').hidden = true; $('#load').textContent = '모임을 불러오는 중이에요…'; }
 }
 
+function placeOf(d) { const x = d.data() || {}; return { id: d.id, name: x.name || '', by: x.by || '', owner: x.owner || '', at: x.at?.toMillis?.() || 0 }; }
+
+// 장소 넣기 (모임장·친구 모두). 새 장소를 넣은 사람은 그곳을 '좋아요'로 콕
+async function addPlace(name, by) {
+  name = name.trim();
+  if (!name) { toast('장소 이름을 써 주세요'); return false; }
+  if (places.length >= MAXP) { toast('후보 장소는 ' + MAXP + '곳까지예요'); return false; }
+  if (places.some(p => p.name.replace(/\s/g, '') === name.replace(/\s/g, ''))) { toast('이미 있는 장소예요'); return false; }
+  try {
+    const u = await ready; if (!u) throw new Error('noauth');
+    const pid = newId(8);
+    await setDoc(doc(fb, 'meets', M.id, 'places', pid), { name, by: by || '', owner: u, at: serverTimestamp() });
+    return pid;
+  } catch (e) { toast(M.closed ? '마감돼서 넣을 수 없어요' : '넣지 못했어요. 인터넷을 확인해 주세요'); return false; }
+}
+
 // ── 모임장 기능 ──
 async function hostUpdate(data, okMsg) {
   try { await updateDoc(doc(fb, 'meets', M.id), data); if (okMsg) toast(okMsg); return true; }
   catch (e) { toast('바꾸지 못했어요. 모임을 만든 폰에서만 할 수 있어요'); return false; }
 }
 
+$('#prank').addEventListener('click', async e => {
+  const b = e.target.closest('.fix'); if (!b || !isHost()) return;
+  const id = b.dataset.fixp, p = placeById(id); if (!p) return;
+  if (M.fixedPlace === id) { await hostUpdate({ fixedPlace: null }, '장소 확정을 풀었어요'); return; }
+  if (await ask('이곳으로 확정할까요?', '"' + p.name + '"이(가) 친구들 화면에도 크게 보여요.', '확정하기'))
+    await hostUpdate({ fixedPlace: id }, '장소를 확정했어요!');
+});
 $('#rank').addEventListener('click', async e => {
   const b = e.target.closest('.fix'); if (!b || !isHost()) return;
   const k = b.dataset.fix;
@@ -216,20 +291,20 @@ $('#rank').addEventListener('click', async e => {
 });
 $('#hClose').onclick = async () => {
   if (!isHost()) return;
-  if (M.closed) await hostUpdate({ closed: false, fixed: null }, '다시 날짜를 고를 수 있어요');
-  else if (await ask('날짜 고르기를 마감할까요?', '마감하면 친구들이 더 이상 날짜를 고르거나 고칠 수 없어요. 나중에 다시 풀 수 있어요.', '마감하기'))
+  if (M.closed) await hostUpdate({ closed: false, fixed: null }, '다시 고를 수 있어요');
+  else if (await ask('고르기를 마감할까요?', '마감하면 친구들이 더 이상 날짜·장소를 고르거나 고칠 수 없어요. 나중에 다시 풀 수 있어요.', '마감하기'))
     await hostUpdate({ closed: true }, '마감했어요');
 };
 $('#hEdit').onclick = () => {
   if (!isHost()) return;
-  editing = true; draft = { title: M.title, dates: [...M.dates] }; $('#title').value = M.title;
+  editing = true; draft = { title: M.title, dates: [...M.dates], places: places.map(p => ({ id: p.id, name: p.name })) }; $('#title').value = M.title;
   const f = parse([...M.dates].sort()[0]), s = f >= today ? f : today; view = new Date(s.getFullYear(), s.getMonth(), 1);
   tab = 'make';
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-make'));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'make'));
   renderCal(); renderGo(); window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-$('#editCancel').onclick = () => { editing = false; draft = { title: '', dates: [] }; $('#title').value = ''; go('res'); };
+$('#editCancel').onclick = () => { editing = false; draft = blankDraft(); $('#title').value = ''; go('res'); };
 $('#hDel').onclick = async () => {
   if (!isHost()) return;
   if (!await ask('모임을 지울까요?', '"' + M.title + '" 모임과 친구들이 고른 날짜가 모두 지워져요. 되돌릴 수 없어요.', '지우기', true)) return;
@@ -237,6 +312,9 @@ $('#hDel').onclick = async () => {
   try {
     const vs = await getDocs(collection(fb, 'meets', id, 'votes'));
     for (const d of vs.docs) await deleteDoc(d.ref);
+    const ps = await getDocs(collection(fb, 'meets', id, 'places'));
+    for (const d of ps.docs) await deleteDoc(d.ref);
+    if (unsubP) { unsubP(); unsubP = null; }
     if (unsubM) { unsubM(); unsubM = null; }
     await deleteDoc(doc(fb, 'meets', id));
     forgetMine(id); LS.del('moim-vote-' + id); closeMeet(); toast('모임을 지웠어요'); go('make');
@@ -261,6 +339,39 @@ $('#mineList').addEventListener('click', async e => {
   }
   const b = e.target.closest('.open'); if (b) openMeet(b.dataset.id, 'res');
 });
+function addDraftPlace() {
+  const i = $('#placeIn'), n = i.value.trim();
+  if (!n) { toast('장소 이름을 써 주세요'); return; }
+  if (draft.places.length >= MAXP) { toast('후보 장소는 ' + MAXP + '곳까지예요'); return; }
+  if (draft.places.some(p => p.name.replace(/\s/g, '') === n.replace(/\s/g, ''))) { toast('이미 넣은 장소예요'); return; }
+  draft.places.push({ name: n }); i.value = ''; renderCal();
+}
+$('#placeAdd').onclick = addDraftPlace;
+$('#placeIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addDraftPlace(); } });
+$('#placeDraft').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; draft.places.splice(+b.dataset.i, 1); renderCal(); });
+async function suggest() {
+  const i = $('#suggIn'), n = i.value;
+  const pid = await addPlace(n, isHost() ? '' : (me.name.trim() || '친구'));
+  if (pid) { i.value = ''; me.pp[pid] = 'o'; toast('장소를 넣었어요'); renderGo(); }
+}
+$('#suggAdd').onclick = suggest;
+$('#suggIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); suggest(); } });
+$('#prows').addEventListener('click', async e => {
+  const d = e.target.closest('.pdel');
+  if (d) {
+    const p = placeById(d.dataset.del); if (!p) return;
+    if (!await ask('장소를 지울까요?', '"' + p.name + '"이(가) 후보에서 빠져요.', '지우기', true)) return;
+    try {
+      await deleteDoc(doc(fb, 'meets', M.id, 'places', p.id));
+      if (M.fixedPlace === p.id && isHost()) await updateDoc(doc(fb, 'meets', M.id), { fixedPlace: null });
+      toast('장소를 지웠어요');
+    } catch (err) { toast('지우지 못했어요'); }
+    return;
+  }
+  const b = e.target.closest('.pp'); if (!b || b.disabled) return; const k = b.dataset.p;
+  if (me.pp[k] === 'o') delete me.pp[k]; else me.pp[k] = 'o';
+  renderVote(); renderGo();
+});
 $('#name').addEventListener('input', e => { me.name = e.target.value; renderGo(); });
 $('#rows').addEventListener('click', e => {
   const b = e.target.closest('.pk'); if (!b || M.closed) return; const k = b.dataset.k;
@@ -271,7 +382,7 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.t)
 $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(linkOf(M.id)); toast('링크를 복사했어요'); } catch (e) { toast('링크를 길게 눌러 복사해 주세요'); } };
 $('#kakao').onclick = () => share('[' + M.title + '] 되는 날짜를 골라 주세요!', linkOf(M.id));
 $('#again').onclick = () => go('vote');
-$('#reset').onclick = () => { editing = false; draft = { title: '', dates: [] }; $('#title').value = ''; closeMeet(); go('make'); };
+$('#reset').onclick = () => { editing = false; draft = blankDraft(); $('#title').value = ''; closeMeet(); go('make'); };
 
 $('#go').onclick = async () => {
   if (busy) return;
@@ -283,15 +394,27 @@ $('#go').onclick = async () => {
       if (!u) throw new Error('noauth');
       if (editing) {
         const fixed = M.fixed && !dates.includes(M.fixed) ? null : (M.fixed || null);
-        await updateDoc(doc(fb, 'meets', M.id), { title, dates, fixed });
+        const keep = new Set(draft.places.filter(p => p.id).map(p => p.id));
+        const gone = places.filter(p => !keep.has(p.id));
+        const fixedPlace = M.fixedPlace && keep.has(M.fixedPlace) ? M.fixedPlace : null;
+        await updateDoc(doc(fb, 'meets', M.id), { title, dates, fixed, fixedPlace });
+        const wb = writeBatch(fb);
+        for (const p of gone) wb.delete(doc(fb, 'meets', M.id, 'places', p.id));
+        for (const p of draft.places.filter(p => !p.id)) wb.set(doc(fb, 'meets', M.id, 'places', newId(8)), { name: p.name, by: '', owner: u, at: serverTimestamp() });
+        await wb.commit();
         rememberMine(M.id, title);
-        editing = false; busy = false; draft = { title: '', dates: [] }; $('#title').value = '';
+        editing = false; busy = false; draft = blankDraft(); $('#title').value = '';
         toast('고친 내용을 저장했어요'); go('res');
       } else {
         const id = newId(8);
-        await setDoc(doc(fb, 'meets', id), { title, dates, owner: u, closed: false, fixed: null, created: serverTimestamp() });
+        await setDoc(doc(fb, 'meets', id), { title, dates, owner: u, closed: false, fixed: null, fixedPlace: null, created: serverTimestamp() });
+        if (draft.places.length) {
+          const wb = writeBatch(fb);
+          for (const p of draft.places) wb.set(doc(fb, 'meets', id, 'places', newId(8)), { name: p.name, by: '', owner: u, at: serverTimestamp() });
+          await wb.commit();
+        }
         rememberMine(id, title);
-        busy = false; draft = { title: '', dates: [] }; $('#title').value = '';
+        busy = false; draft = blankDraft(); $('#title').value = '';
         await openMeet(id, 'share');
       }
     } catch (e) { busy = false; renderGo(); toast('저장하지 못했어요. 인터넷을 확인해 주세요'); }
@@ -303,14 +426,17 @@ $('#go').onclick = async () => {
     try {
       const u = await ready;
       if (!u) throw new Error('noauth');
-      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks: { ...me.picks }, owner: u, at: serverTimestamp() });
-      LS.set('moim-vote-' + M.id, { vid, name, picks: me.picks }); LS.set('moim-name', name);
-      busy = false; toast(name + '님 날짜를 저장했어요'); go('res');
+      await setDoc(doc(fb, 'meets', M.id, 'votes', vid), { name, picks: { ...me.picks }, pp: { ...me.pp }, owner: u, at: serverTimestamp() });
+      LS.set('moim-vote-' + M.id, { vid, name, picks: me.picks, pp: me.pp }); LS.set('moim-name', name);
+      busy = false; toast(name + '님 고른 것을 저장했어요'); go('res');
     } catch (e) { busy = false; renderGo(); toast(M.closed ? '마감돼서 저장할 수 없어요' : '저장하지 못했어요. 다시 눌러 주세요'); }
   } else {
-    if (M.fixed) { share('[' + M.title + '] 날짜가 정해졌어요!\n' + full(M.fixed) + '에 만나요 :)', linkOf(M.id)); return; }
+    const fp = fixedPlace(), bp = rankedPlaces()[0];
+    if (M.fixed && fp) { share('[' + M.title + '] 정해졌어요!\n' + full(M.fixed) + '요일, ' + fp.name + '에서 만나요!', linkOf(M.id)); return; }
+    if (M.fixed) { share('[' + M.title + '] 날짜가 정해졌어요!\n' + full(M.fixed) + '요일에 만나요!' + (bp && bp.score ? '\n장소는 아직 고르는 중: ' + bp.p.name + ' (' + bp.o.length + '명 좋아요)' : ''), linkOf(M.id)); return; }
     const b = ranked()[0];
-    share('[' + M.title + '] 지금까지 ' + votes.length + '명이 골랐어요.\n가장 좋은 날: ' + full(b.k) + ' (' + b.o.length + '명 돼요)', linkOf(M.id));
+    share('[' + M.title + '] 지금까지 ' + votes.length + '명이 골랐어요.\n가장 좋은 날: ' + full(b.k) + ' (' + b.o.length + '명 돼요)' +
+      (fp ? '\n장소 확정: ' + fp.name : bp && bp.score ? '\n가장 좋은 곳: ' + bp.p.name + ' (' + bp.o.length + '명 좋아요)' : ''), linkOf(M.id));
   }
 };
 
