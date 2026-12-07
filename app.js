@@ -1,8 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=20261207a";
+import { firebaseConfig } from "./firebase-config.js?v=20261207b";
 
+const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
 const app = initializeApp(firebaseConfig);
 const fb = getFirestore(app);
 const auth = getAuth(app);
@@ -79,6 +80,7 @@ async function share(text, url) {
 function renderMine() {
   const list = mineList();
   $('#mine').hidden = !list.length || editing;
+  $('#linkHint').hidden = !!list.length || editing || IN_KAKAO;
   $('#mineList').innerHTML = list.slice(0, 10).map(m =>
     '<div class="mrow"><button class="open" data-id="' + esc(m.id) + '"><span>' + esc(m.title) + '</span><small>결과 보기 ›</small></button>' +
     '<button class="x" data-x="' + esc(m.id) + '" aria-label="' + esc(m.title) + ' 목록에서 빼기">×</button></div>').join('');
@@ -458,5 +460,6 @@ $('#go').onclick = async () => {
   }
 };
 
+$('#kakaoNote').hidden = !IN_KAKAO;
 const startId = new URLSearchParams(location.search).get('m');
 if (startId && /^[a-z0-9]{4,20}$/.test(startId)) openMeet(startId); else go('make');
