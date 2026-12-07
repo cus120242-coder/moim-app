@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=20261207b";
+import { firebaseConfig } from "./firebase-config.js?v=20261207c";
 
 const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
 const app = initializeApp(firebaseConfig);
@@ -460,6 +460,5 @@ $('#go').onclick = async () => {
   }
 };
 
-$('#kakaoNote').hidden = !IN_KAKAO;
 const startId = new URLSearchParams(location.search).get('m');
 if (startId && /^[a-z0-9]{4,20}$/.test(startId)) openMeet(startId); else go('make');

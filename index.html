@@ -4,10 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>언제 모여?</title>
-<script>
-// 카톡 안 작은 브라우저로 열리면 폰의 기본 브라우저(크롬 등)로 넘겨요. 그래야 '내 모임' 공책을 하나만 써요
-if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
-</script>
 <meta name="description" content="다 같이 되는 날, 한 번에 찾기. 후보 날짜를 올리고 링크를 보내면 친구들이 되는 날을 콕콕 골라요.">
 <meta property="og:title" content="언제 모여?">
 <meta property="og:description" content="다 같이 되는 날, 한 번에 찾기">
@@ -85,8 +81,8 @@ button{cursor:pointer;border:0;background:none}
 .chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:500}
 .hint{font-size:14px;color:var(--sub);margin:12px 0 0}
 </style>
+<div class="notice" id="kakaoNote" hidden>크롬(기본 브라우저)으로 열었어요. 안 열리면 오른쪽 아래 <b>⋮</b>를 누르고 <b>다른 브라우저로 열기</b>를 골라 주세요</div>
 <section class="view on" id="v-make">
-<div class="notice" id="kakaoNote" hidden>크롬으로 여는 중이에요. 안 열리면 오른쪽 아래 <b>⋮</b>를 누르고 <b>다른 브라우저로 열기</b>를 골라 주세요</div>
 <p class="hint" id="linkHint" hidden style="margin:0 4px 12px">친구한테 받은 모임은 단톡방의 <b>모임 링크</b>를 눌러야 열려요</p>
 <div class="editnote" id="editNote" hidden><span>모임 고치는 중</span><button id="editCancel">그만 고치기</button></div>
 <div class="card">
@@ -280,6 +276,17 @@ button{cursor:pointer;border:0;background:none}
 .rk.done .fix{background:var(--card)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
-<script type="module" src="app.js?v=20261207b"></script>
+<script>
+// 카톡 안 작은 브라우저로 열리면: 화면을 먼저 그린 뒤 기본 브라우저(크롬·삼성 인터넷)로 넘기고, 카톡 창은 닫아요
+// 그래야 '내 모임' 공책을 하나만 쓰고, 카톡에 하얀 빈 화면이 남지 않아요
+if (/KAKAOTALK/i.test(navigator.userAgent)) {
+  document.getElementById('kakaoNote').hidden = false;
+  setTimeout(function () {
+    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    setTimeout(function () { location.href = 'kakaotalk://inappbrowser/close'; }, 1200);
+  }, 300);
+}
+</script>
+<script type="module" src="app.js?v=20261207c"></script>
 </body>
 </html>
