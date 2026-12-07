@@ -113,8 +113,10 @@ function renderShare() {
 
 function renderVote() {
   $('#vTitle').textContent = M.title;
-  $('#vSub').textContent = dateLock() ? (placeLock() ? '고르기가 끝났어요' : '날짜는 정해졌어요. 장소만 골라 주세요') : '되는 날만 콕콕 눌러 주세요';
+  $('#vSub').textContent = dateLock() ? (placeLock() ? '고르기가 끝났어요' : '이름을 쓰고 좋은 장소를 골라 주세요') : '되는 날만 콕콕 눌러 주세요';
   $('#vHint').hidden = dateLock();
+  // 날짜를 확정하면 긴 날짜 목록은 숨기고, 위 노란 알림에 정한 날짜만 보여 줘요
+  $('#rows').hidden = !!M.fixed;
   const note = $('#voteNote');
   const fp = fixedPlace();
   if (M.fixed && fp) { note.hidden = false; note.textContent = full(M.fixed) + '요일, ' + fp.name + '에서 만나요!'; }
