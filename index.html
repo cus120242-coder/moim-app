@@ -44,6 +44,36 @@ button{cursor:pointer;border:0;background:none}
 </head>
 <body>
 <style>
+.kgo{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
+.kgo[hidden]{display:none}
+.kgo .logo{width:72px;height:72px}
+.kgo h2{word-break:keep-all;font-family:var(--fHead);font-weight:400;font-size:26px;margin:0}
+.kgo p{margin:0;color:var(--sub);font-size:15px;line-height:1.6}
+.kgo .kbtn{margin-top:10px;min-height:52px;padding:0 28px;border-radius:16px;background:var(--co);color:var(--onCo);font-weight:700;font-size:17px;box-shadow:0 4px 0 var(--coD)}
+.kgo .khelp{visibility:hidden}
+.kgo.late .khelp{visibility:visible}
+</style>
+<div class="kgo" id="kakaoGo" hidden>
+<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="36" rx="10" fill="var(--co)"/><rect x="4" y="16" width="40" height="28" rx="8" fill="var(--card)"/><rect x="13" y="3" width="5" height="11" rx="2.5" fill="var(--ink)"/><rect x="30" y="3" width="5" height="11" rx="2.5" fill="var(--ink)"/><circle cx="17" cy="28" r="5" fill="var(--mi)"/><circle cx="31" cy="28" r="5" fill="var(--ye)"/><circle cx="24" cy="37" r="4" fill="var(--co)"/></svg>
+<h2>브라우저로 여는 중…</h2>
+<button class="kbtn khelp" id="kakaoBtn">브라우저로 열기</button>
+<p class="khelp">안 열리면 오른쪽 아래 <b>⋮</b>를 누르고<br><b>다른 브라우저로 열기</b>를 골라 주세요</p>
+</div>
+<script>
+// 카톡 안 작은 브라우저로 열리면: 앱 대신 '여는 중' 화면만 보여 주고, 기본 브라우저(크롬·삼성 인터넷)로 넘긴 뒤 카톡 창은 닫아요
+// 그래야 '내 모임' 공책을 하나만 쓰고, 같은 화면이 두 번 보이거나 하얀 화면이 남지 않아요
+if (/KAKAOTALK/i.test(navigator.userAgent)) {
+  var kg = document.getElementById('kakaoGo'), out = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+  kg.hidden = false;
+  document.getElementById('kakaoBtn').onclick = out;
+  setTimeout(function () {
+    out();
+    setTimeout(function () { location.href = 'kakaotalk://inappbrowser/close'; }, 1200);
+    setTimeout(function () { kg.classList.add('late'); }, 2500);
+  }, 300);
+}
+</script>
+<style>
 .app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 172px)}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .logo{width:48px;height:48px;flex:none}
@@ -81,7 +111,6 @@ button{cursor:pointer;border:0;background:none}
 .chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:500}
 .hint{font-size:14px;color:var(--sub);margin:12px 0 0}
 </style>
-<div class="notice" id="kakaoNote" hidden>크롬(기본 브라우저)으로 열었어요. 안 열리면 오른쪽 아래 <b>⋮</b>를 누르고 <b>다른 브라우저로 열기</b>를 골라 주세요</div>
 <section class="view on" id="v-make">
 <p class="hint" id="linkHint" hidden style="margin:0 4px 12px">친구한테 받은 모임은 단톡방의 <b>모임 링크</b>를 눌러야 열려요</p>
 <div class="editnote" id="editNote" hidden><span>모임 고치는 중</span><button id="editCancel">그만 고치기</button></div>
@@ -276,17 +305,6 @@ button{cursor:pointer;border:0;background:none}
 .rk.done .fix{background:var(--card)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
-<script>
-// 카톡 안 작은 브라우저로 열리면: 화면을 먼저 그린 뒤 기본 브라우저(크롬·삼성 인터넷)로 넘기고, 카톡 창은 닫아요
-// 그래야 '내 모임' 공책을 하나만 쓰고, 카톡에 하얀 빈 화면이 남지 않아요
-if (/KAKAOTALK/i.test(navigator.userAgent)) {
-  document.getElementById('kakaoNote').hidden = false;
-  setTimeout(function () {
-    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
-    setTimeout(function () { location.href = 'kakaotalk://inappbrowser/close'; }, 1200);
-  }, 300);
-}
-</script>
-<script type="module" src="app.js?v=20261207c"></script>
+<script type="module" src="app.js?v=20261207d"></script>
 </body>
 </html>
