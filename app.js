@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=20261207d";
+import { firebaseConfig } from "./firebase-config.js?v=20261208a";
 
 const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
 const app = initializeApp(firebaseConfig);
@@ -365,7 +365,7 @@ $('#placeDraft').addEventListener('click', e => { const b = e.target.closest('bu
 async function suggest() {
   const i = $('#suggIn'), n = i.value;
   const pid = await addPlace(n, isHost() ? '' : (me.name.trim() || '친구'));
-  if (pid) { i.value = ''; me.pp[pid] = 'o'; toast('장소를 넣었어요'); renderGo(); }
+  if (pid) { i.value = ''; toast('장소를 넣었어요'); renderGo(); }
 }
 $('#suggAdd').onclick = suggest;
 $('#suggIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); suggest(); } });
