@@ -22,6 +22,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '');
     }
 
+    // 모임을 처음 만들 때는 모임과 장소를 한 번에 저장해요. 그때는 '저장 뒤' 모임을 봐요
+    function meetOwnerAfter(meetId) {
+      return getAfter(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '');
+    }
+
     function meetData(meetId) {
       return get(/databases/$(database)/documents/meets/$(meetId)).data;
     }
@@ -40,7 +45,9 @@ service cloud.firestore {
     }
 
     match /meets/{meetId} {
-      allow read: if true;
+      // 링크(모임 번호)를 아는 사람만 열 수 있어요. 모든 모임 목록을 통째로 보는 건 막아요
+      allow get: if true;
+      allow list: if false;
       // 모임 만들기: 만든 사람의 열쇠(owner)가 꼭 붙어야 해요
       allow create: if request.auth != null
         && request.resource.data.owner == request.auth.uid
@@ -59,25 +66,28 @@ service cloud.firestore {
         allow create: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && validPlace(request.resource.data)
-          && (canPickPlaces(meetId) || meetOwner(meetId) == request.auth.uid);
-        // 지우기: 넣은 사람 또는 모임장만
+          && (meetOwnerAfter(meetId) == request.auth.uid || canPickPlaces(meetId));
+        // 지우기: 모임장, 또는 넣은 사람(장소 고르기가 열려 있을 때만)
         allow delete: if request.auth != null
-          && (resource.data.owner == request.auth.uid || meetOwner(meetId) == request.auth.uid);
+          && (meetOwner(meetId) == request.auth.uid
+              || (resource.data.owner == request.auth.uid && canPickPlaces(meetId)));
       }
 
       match /votes/{voteId} {
         allow read: if true;
-        // 고르기: 날짜·장소 중 열려 있는 것만, 내 열쇠(owner)가 붙은 내 투표만
+        // 고르기: 날짜·장소 중 열려 있는 것만 (잠긴 쪽은 바꿀 수 없어요), 내 열쇠(owner)가 붙은 내 투표만
         allow create: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && validVote(request.resource.data)
-          && (canPickDates(meetId) || (canPickPlaces(meetId) && request.resource.data.picks.size() == 0));
+          && ((canPickDates(meetId) && (canPickPlaces(meetId) || request.resource.data.get('pp', {}).size() == 0))
+              || (canPickPlaces(meetId) && request.resource.data.picks.size() == 0));
         // 고치기: 내 투표만. 열쇠가 없는 옛 투표는 처음 고치는 사람 것이 돼요
         allow update: if request.auth != null
           && request.resource.data.owner == request.auth.uid
           && resource.data.get('owner', request.auth.uid) == request.auth.uid
           && validVote(request.resource.data)
-          && (canPickDates(meetId) || (canPickPlaces(meetId) && request.resource.data.picks == resource.data.picks));
+          && ((canPickDates(meetId) && (canPickPlaces(meetId) || request.resource.data.get('pp', {}) == resource.data.get('pp', {})))
+              || (canPickPlaces(meetId) && request.resource.data.picks == resource.data.picks));
         // 모임을 지울 때: 만든 사람만
         allow delete: if request.auth != null
           && get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '') == request.auth.uid;

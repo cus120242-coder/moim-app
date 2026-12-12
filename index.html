@@ -66,11 +66,11 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
   var kg = document.getElementById('kakaoGo'), out = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
   kg.hidden = false;
   document.getElementById('kakaoBtn').onclick = out;
-  setTimeout(function () {
-    out();
-    setTimeout(function () { location.href = 'kakaotalk://inappbrowser/close'; }, 1200);
-    setTimeout(function () { kg.classList.add('late'); }, 2500);
-  }, 300);
+  var sent = false, closeKakao = function () { location.href = 'kakaotalk://inappbrowser/close'; };
+  // 바깥 브라우저가 열려서 이 화면이 가려졌을 때만 카톡 창을 닫아요 (못 넘어간 폰은 안내가 그대로 보여요)
+  document.addEventListener('visibilitychange', function () { if (sent) closeKakao(); });
+  setTimeout(function () { out(); sent = true; }, 300);
+  setTimeout(function () { kg.classList.add('late'); }, 2500);
 }
 </script>
 <style>
@@ -100,19 +100,20 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 .calhd h2{font-size:24px}
 .nav{width:44px;height:44px;border-radius:14px;background:var(--bg);font-size:22px}
 .nav:disabled{opacity:.3;cursor:default;color:var(--no)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin:0 -8px}
 .wk{font-size:13px;color:var(--sub);padding:4px 0}
 .wk:first-child,.d.sun{color:var(--co)}.wk:nth-child(7),.d.sat{color:var(--sat)}
-.d{aspect-ratio:1;border-radius:50%;font-size:17px;font-weight:500;display:grid;place-items:center;transition:transform .15s,background .15s}
+.d{aspect-ratio:1;min-height:44px;border-radius:50%;font-size:17px;font-weight:500;display:grid;place-items:center;transition:transform .15s,background .15s}
 .d:disabled{opacity:.28;cursor:default}
 .d.pick{background:var(--co);color:var(--onCo)!important;transform:scale(1.05);box-shadow:0 3px 0 var(--coD)}
-.d.today{outline:2px dashed var(--ye)}
+.d.today{outline:2px dashed var(--yeS);outline-offset:-2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chip{background:var(--co2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:500}
 .hint{font-size:14px;color:var(--sub);margin:12px 0 0}
 </style>
 <section class="view on" id="v-make">
 <p class="hint" id="linkHint" hidden style="margin:0 4px 12px">친구한테 받은 모임은 단톡방의 <b>모임 링크</b>를 눌러야 열려요</p>
+<div class="card" id="paste" hidden><p class="lbl">받은 모임 링크로 열기</p><div class="padd"><input class="inp" id="pasteIn" placeholder="링크를 붙여 넣어 주세요" autocomplete="off" aria-label="모임 링크"><button class="sbtn" id="pasteOpen">열기</button></div></div>
 <div class="editnote" id="editNote" hidden><span>모임 고치는 중</span><button id="editCancel">그만 고치기</button></div>
 <div class="card">
 <label class="lbl" for="title">모임 이름</label>
@@ -158,6 +159,7 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 <p id="shSub"></p>
 <div class="link"><span id="shLink"></span><button class="sbtn" id="copy">복사</button></div>
 <button class="kakao" id="kakao">카톡으로 보내기</button>
+<p class="hint" id="shHost" hidden style="margin:12px 0 0">모임장 메뉴(확정·마감·고치기·지우기)는 <b>이 폰에서만</b> 보여요</p>
 </div>
 </section>
 
@@ -179,7 +181,7 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 .pk{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-top:1px solid var(--line);text-align:left}
 .pk:first-child{border-top:0}
 .pk .date{flex:1}
-.ck{flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--line);background:var(--bg);display:grid;place-items:center;transition:transform .15s,background .15s}
+.ck{flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--sub);background:var(--bg);display:grid;place-items:center;transition:transform .15s,background .15s}
 .ck svg{width:28px;height:28px;opacity:0}
 .pk.on .ck{background:var(--mi);border-color:transparent;transform:scale(1.06);box-shadow:0 3px 0 var(--miD)}
 .pk.on .ck svg{opacity:1}
@@ -225,7 +227,7 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 <div class="best" id="best"></div>
 <div class="card" id="rank"></div>
 <div class="card" id="prank" hidden></div>
-<div class="mini"><button id="again">내 날짜 고치기</button><button id="reset">새 모임 만들기</button></div>
+<div class="mini"><button id="again">내가 고른 것 고치기</button><button id="reset">새 모임 만들기</button></div>
 <div class="card host" id="host" hidden>
 <p class="lbl">모임장 메뉴</p>
 <p class="hint" style="margin:0 0 12px">위 목록에서 <b>이날로 확정</b>, <b>이곳으로 확정</b>을 눌러요</p>
@@ -239,12 +241,16 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 .dock>div{max-width:480px;margin:0 auto}
 .go{width:100%;min-height:58px;border-radius:20px;background:var(--co);color:var(--onCo);font-family:var(--fHead);font-size:22px;box-shadow:0 5px 0 var(--coD);transition:transform .1s}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--coD)}
-.go:disabled{background:var(--no);box-shadow:0 5px 0 var(--line)}
+.go:disabled,.go.soft{background:var(--card);color:var(--sub);box-shadow:0 5px 0 var(--line);border:2px dashed var(--no)}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;background:var(--card);border-radius:22px 22px 0 0;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);box-shadow:0 -2px 0 var(--line)}
+body.typing .tabs{display:none}
+@media (max-height:500px){.tabs{display:none}.app{padding-bottom:100px}}
+.legend2{font-size:13px;color:var(--sub);margin:0 0 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.legend2 span{padding:2px 8px;border-radius:99px}
 .tab{min-height:54px;border-radius:16px;font-size:14px;color:var(--sub);display:grid;place-items:center;gap:0;line-height:1.2}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--co);background:var(--co2);font-weight:700}
-.toast{position:fixed;left:50%;bottom:190px;transform:translate(-50%,20px);max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 190px);transform:translate(-50%,20px);max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <nav class="dock"><div>
@@ -281,7 +287,7 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 .plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .plist:empty{display:none}
 .pchip{display:inline-flex;align-items:center;gap:4px;background:var(--ye2);border-radius:99px;padding:4px 4px 4px 16px;font-size:15px;font-weight:500}
-.pchip button{width:36px;height:36px;border-radius:50%;color:var(--sub);font-size:18px}
+.pchip button{width:44px;height:44px;border-radius:50%;color:var(--sub);font-size:18px}
 .ph{font-size:24px}
 .pr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
 .pr:first-child{border-top:0}
@@ -305,6 +311,6 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 .rk.done .fix{background:var(--card)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
-<script type="module" src="app.js?v=20261207d"></script>
+<script type="module" src="app.js?v=20261212a"></script>
 </body>
 </html>
