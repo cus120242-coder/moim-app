@@ -201,6 +201,7 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 <div id="prows"></div>
 <div class="padd" id="sugg" style="margin-top:12px"><input class="inp" id="suggIn" maxlength="30" placeholder="다른 곳 제안하기" autocomplete="off" aria-label="제안할 장소 이름"><button class="sbtn" id="suggAdd">제안</button></div>
 </div>
+<button class="resetv" id="resetVote" hidden>내 투표 지우기</button>
 </section>
 
 <style>
@@ -282,6 +283,8 @@ body.typing .tabs{display:none}
 .dlgbox p{margin:0 0 16px;color:var(--sub)}
 .opt{font-weight:400;font-size:13px;color:var(--sub);margin-left:4px}
 .padd{display:flex;gap:8px}
+.resetv{display:block;margin:4px auto 0;min-height:44px;padding:0 16px;color:var(--sub);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.resetv[hidden]{display:none}
 .padd .inp{flex:1}
 .padd .sbtn{min-height:52px;border-radius:16px}
 .plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -311,6 +314,6 @@ body.typing .tabs{display:none}
 .rk.done .fix{background:var(--card)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="mini"><button id="dlgNo">취소</button><button id="dlgYes"></button></div></div></div>
-<script type="module" src="app.js?v=20261212a"></script>
+<script type="module" src="app.js?v=20261212b"></script>
 </body>
 </html>

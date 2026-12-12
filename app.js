@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=20261212a";
+import { firebaseConfig } from "./firebase-config.js?v=20261212b";
 
 const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
 const app = initializeApp(firebaseConfig);
@@ -142,6 +142,15 @@ function renderVote() {
       '<span class="date"><b>' + nice(k) + '</b><small>' + day(k) + (on ? ' · 돼요' : '') + '</small></span><span class="ck">' + chk + '</span></button>';
   }).join('');
   renderPlaceRows(chk);
+  renderReset();
+}
+
+// 처음부터 다시: 날짜가 열려 있으면 내 투표를 통째로 지우고, 날짜가 정해졌으면 장소 체크만 비워요
+function renderReset() {
+  const r = $('#resetVote'), saved = LS.get('moim-vote-' + M.id, null);
+  const onlyPlaces = dateLock();
+  r.hidden = !saved?.vid || allLock() || (onlyPlaces && !Object.keys(saved.pp || {}).length);
+  r.textContent = onlyPlaces ? '장소 다시 고르기' : '내 투표 지우기';
 }
 
 function renderPlaceRows(chk) {
@@ -397,9 +406,32 @@ $('#placeDraft').addEventListener('click', e => { const b = e.target.closest('bu
 async function suggest() {
   const i = $('#suggIn'), n = i.value;
   const pid = await addPlace(n, isHost() ? '' : (me.name.trim() || '친구'));
-  if (pid) { i.value = ''; me.pp[pid] = 'o'; toast('장소를 넣었어요'); renderGo(); }
+  if (pid) { i.value = ''; toast('장소를 넣었어요'); renderGo(); }
 }
 $('#suggAdd').onclick = suggest;
+$('#resetVote').onclick = async () => {
+  if (busy || !M) return;
+  const prev = LS.get('moim-vote-' + M.id, null); if (!prev?.vid) return;
+  const ref = doc(fb, 'meets', M.id, 'votes', prev.vid);
+  if (!dateLock()) {
+    if (!await ask('내 투표를 지울까요?', '이름과 고른 날짜·장소가 모두 지워지고 결과에서도 빠져요.', '지우기', true)) return;
+    busy = true; renderGo();
+    try {
+      await deleteDoc(ref);
+      LS.del('moim-vote-' + M.id); me = { name: '', picks: {}, pp: {} };
+      toast('내 투표를 지웠어요');
+    } catch (e) { toast('지우지 못했어요. 다시 눌러 주세요'); }
+  } else {
+    if (!await ask('장소를 다시 고를까요?', '이름과 날짜는 그대로 두고, 고른 장소만 모두 비워요.', '비우기')) return;
+    busy = true; renderGo();
+    try {
+      await updateDoc(ref, { pp: {}, at: serverTimestamp() });
+      LS.set('moim-vote-' + M.id, { ...prev, pp: {} }); me.pp = {};
+      toast('고른 장소를 비웠어요');
+    } catch (e) { toast('비우지 못했어요. 다시 눌러 주세요'); }
+  }
+  busy = false; renderVote(); renderGo();
+};
 $('#suggIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); suggest(); } });
 $('#prows').addEventListener('click', async e => {
   const d = e.target.closest('.pdel');
@@ -533,7 +565,8 @@ addEventListener('popstate', e => {
 
 // 글자를 쓰는 동안에는 아래 탭바를 숨겨서 화면을 넓게 써요
 document.addEventListener('focusin', e => { if (e.target.matches('input')) document.body.classList.add('typing'); });
-document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+// (바로 없애면 버튼이 움직여서 누른 게 빗나가요. 누르기가 끝난 뒤에 탭바를 다시 보여 줘요)
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input')) document.body.classList.remove('typing'); }, 400));
 
 // 홈 화면 앱(설치한 앱)에서는 받은 링크를 붙여 넣어 열 수 있어요
 $('#pasteOpen').onclick = () => {

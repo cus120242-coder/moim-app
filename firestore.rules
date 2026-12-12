@@ -88,9 +88,10 @@ service cloud.firestore {
           && validVote(request.resource.data)
           && ((canPickDates(meetId) && (canPickPlaces(meetId) || request.resource.data.get('pp', {}) == resource.data.get('pp', {})))
               || (canPickPlaces(meetId) && request.resource.data.picks == resource.data.picks));
-        // 모임을 지울 때: 만든 사람만
+        // 지우기: 모임장, 또는 날짜를 고르는 중일 때 내 투표만
         allow delete: if request.auth != null
-          && get(/databases/$(database)/documents/meets/$(meetId)).data.get('owner', '') == request.auth.uid;
+          && (meetOwner(meetId) == request.auth.uid
+            || (resource.data.get('owner', '') == request.auth.uid && canPickDates(meetId)));
       }
     }
   }
